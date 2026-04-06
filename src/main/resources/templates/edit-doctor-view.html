@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thông Tin Bác Sĩ</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --sidebar-bg: #0f172a;
+            --sidebar-w: 240px;
+            --accent: #6366f1;
+            --accent2: #22d3ee;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --muted: #64748b;
+            --font: 'Plus Jakarta Sans', sans-serif;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: var(--font); background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+        /* ══════════ SIDEBAR ══════════ */
+        .sidebar {
+            width: var(--sidebar-w);
+            background: var(--sidebar-bg);
+            display: flex; flex-direction: column;
+            position: fixed; top: 0; left: 0; height: 100vh;
+            z-index: 100; transition: width 0.3s;
+            overflow: hidden;
+        }
+        .sidebar-logo {
+            padding: 20px 20px 16px;
+            display: flex; align-items: center; gap: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.07);
+        }
+        .logo-icon {
+            width: 36px; height: 36px; border-radius: 10px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            display: flex; align-items: center; justify-content: center;
+            font-size: 16px; color: #fff; flex-shrink: 0;
+        }
+        .logo-text { font-size: 16px; font-weight: 800; color: #fff; letter-spacing: -0.3px; }
+        .logo-text span { color: var(--accent2); }
+
+        .sidebar-clinic {
+            margin: 14px 14px 0;
+            background: rgba(255,255,255,0.06);
+            border-radius: 10px; padding: 10px 12px;
+            display: flex; align-items: center; gap: 10px; cursor: pointer;
+        }
+        .clinic-avatar {
+            width: 32px; height: 32px; border-radius: 8px;
+            background: linear-gradient(135deg, #6366f1, #818cf8);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px; color: #fff; font-weight: 700; flex-shrink: 0;
+        }
+        .clinic-name { font-size: 12.5px; font-weight: 600; color: #e2e8f0; }
+        .clinic-loc { font-size: 11px; color: #64748b; }
+        .clinic-arrow { margin-left: auto; color: #475569; font-size: 11px; }
+
+        .sidebar-nav { padding: 16px 0; flex: 1; overflow-y: auto; }
+        .nav-label {
+            font-size: 10px; font-weight: 700; color: #475569;
+            text-transform: uppercase; letter-spacing: 0.08em;
+            padding: 6px 20px 4px;
+        }
+        .nav-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 9px 20px; cursor: pointer; text-decoration: none;
+            color: #94a3b8; font-size: 13px; font-weight: 500;
+            border-left: 3px solid transparent;
+            transition: all 0.18s; position: relative;
+        }
+        .nav-item:hover { color: #e2e8f0; background: rgba(255,255,255,0.04); }
+        .nav-item.active {
+            color: #fff; background: rgba(99,102,241,0.15);
+            border-left-color: var(--accent);
+        }
+        .nav-item i { width: 16px; text-align: center; font-size: 13px; flex-shrink: 0; }
+        .nav-badge {
+            margin-left: auto; background: var(--danger);
+            color: #fff; font-size: 10px; font-weight: 700;
+            padding: 2px 7px; border-radius: 10px; min-width: 20px; text-align: center;
+        }
+        .nav-badge.yellow { background: var(--warning); }
+
+        .sidebar-footer {
+            padding: 14px; border-top: 1px solid rgba(255,255,255,0.06);
+        }
+        .sidebar-user {
+            display: flex; align-items: center; gap: 10px; padding: 8px 6px;
+            border-radius: 10px; cursor: pointer;
+        }
+        .sidebar-user:hover { background: rgba(255,255,255,0.05); }
+        .user-avatar {
+            width: 34px; height: 34px; border-radius: 50%;
+            background: linear-gradient(135deg, #10b981, #059669);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px; color: #fff; font-weight: 700; flex-shrink: 0;
+        }
+        .user-name { font-size: 13px; font-weight: 600; color: #e2e8f0; }
+        .user-role { font-size: 11px; color: #64748b; }
+
+        /* ══════════ MAIN ══════════ */
+        .main {
+            margin-left: var(--sidebar-w);
+            flex: 1; display: flex; flex-direction: column; min-height: 100vh;
+        }
+
+        /* TOP BAR */
+        .topbar {
+            background: var(--card); border-bottom: 1px solid var(--border);
+            padding: 0 28px; height: 60px;
+            display: flex; align-items: center; gap: 16px;
+            position: sticky; top: 0; z-index: 50;
+        }
+        .topbar-search {
+            flex: 1; max-width: 320px;
+            background: var(--bg); border: 1.5px solid var(--border);
+            border-radius: 10px; padding: 8px 14px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .topbar-search input {
+            border: none; background: none; outline: none;
+            font-size: 13px; color: var(--text); width: 100%;
+            font-family: var(--font);
+        }
+        .topbar-search input::placeholder { color: #94a3b8; }
+        .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+        .topbar-btn {
+            width: 38px; height: 38px; border-radius: 10px;
+            border: 1.5px solid var(--border); background: var(--card);
+            display: flex; align-items: center; justify-content: center;
+            color: var(--muted); cursor: pointer; font-size: 14px;
+            position: relative;
+        }
+        .topbar-btn:hover { border-color: var(--accent); color: var(--accent); }
+        .notif-dot {
+            position: absolute; top: 6px; right: 6px;
+            width: 7px; height: 7px; border-radius: 50%; background: var(--danger);
+            border: 1.5px solid white;
+        }
+        .topbar-avatar {
+            width: 38px; height: 38px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), #818cf8);
+            display: flex; align-items: center; justify-content: center;
+            color: #fff; font-weight: 700; font-size: 14px; cursor: pointer;
+        }
+
+        /* ══════════ CONTENT ══════════ */
+        .content { padding: 24px 28px; flex: 1; }
+
+        /* ══════════ WELCOME BANNER ══════════ */
+        .welcome-banner {
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #22d3ee 100%);
+            border-radius: 16px; padding: 24px 28px;
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 24px; position: relative; overflow: hidden;
+        }
+        .welcome-banner::before {
+            content: ''; position: absolute; top: -30px; right: -30px;
+            width: 160px; height: 160px; border-radius: 50%;
+            background: rgba(255,255,255,0.08);
+        }
+        .welcome-banner::after {
+            content: ''; position: absolute; bottom: -50px; right: 80px;
+            width: 120px; height: 120px; border-radius: 50%;
+            background: rgba(255,255,255,0.05);
+        }
+        .welcome-text h2 { font-size: 20px; font-weight: 800; color: #fff; margin-bottom: 6px; }
+        .welcome-text p { font-size: 13px; color: rgba(255,255,255,0.8); max-width: 480px; line-height: 1.5; }
+        .welcome-steps {
+            display: flex; gap: 12px; margin-top: 14px; flex-wrap: wrap;
+        }
+        .welcome-step {
+            display: flex; align-items: center; gap: 7px;
+            background: rgba(255,255,255,0.15); border-radius: 20px;
+            padding: 5px 12px; font-size: 12px; color: #fff; font-weight: 600;
+        }
+        .welcome-step i { font-size: 11px; }
+        .welcome-icon {
+            font-size: 56px; opacity: 0.3; position: relative; z-index: 1;
+            flex-shrink: 0;
+        }
+        .btn-skip-banner {
+            position: absolute; top: 12px; right: 12px;
+            background: rgba(255,255,255,0.2); border: none; border-radius: 6px;
+            color: #fff; font-size: 11px; padding: 4px 10px; cursor: pointer;
+            font-family: var(--font); font-weight: 600;
+        }
+        .btn-skip-banner:hover { background: rgba(255,255,255,0.3); }
+
+        /* ══════════ FORM CARD ══════════ */
+        .form-wrapper {
+            background: var(--card); border-radius: 16px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+        .form-header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 20px 28px; border-bottom: 1px solid var(--border);
+        }
+        .form-header h5 { font-size: 17px; font-weight: 700; margin: 0; color: var(--text); }
+        .form-header-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+        .section-title {
+            background: #f8fafc; padding: 10px 28px;
+            font-size: 13px; font-weight: 700; color: #374151;
+            border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+            margin: 0; display: flex; align-items: center; gap: 8px;
+        }
+        .section-title i { color: var(--accent); font-size: 12px; }
+        .form-body { padding: 20px 28px; }
+        .avatar-upload {
+            display: flex; flex-direction: column; align-items: center;
+            margin-bottom: 20px;
+        }
+        .avatar-circle {
+            width: 80px; height: 80px; border-radius: 50%;
+            background: #e5e7eb; display: flex; align-items: center;
+            justify-content: center; font-size: 32px; color: #9ca3af;
+            cursor: pointer; border: 2px dashed #d1d5db;
+            position: relative; overflow: hidden;
+        }
+        .avatar-circle:hover { border-color: var(--accent); color: var(--accent); }
+        .avatar-label { font-size: 12px; color: #9ca3af; margin-top: 6px; }
+        .form-label { font-size: 13px; font-weight: 500; color: #374151; margin-bottom: 4px; }
+        .form-control, .form-select {
+            font-size: 13px; border: 1.5px solid #e5e7eb;
+            border-radius: 8px; padding: 9px 12px;
+            font-family: var(--font);
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
+            outline: none;
+        }
+        .tag-container {
+            display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+            border: 1.5px solid #e5e7eb; border-radius: 8px;
+            padding: 7px 10px; min-height: 42px; cursor: text;
+        }
+        .tag {
+            background: #eff6ff; color: #3b82f6;
+            border-radius: 6px; padding: 3px 10px;
+            font-size: 12px; display: flex; align-items: center; gap: 5px;
+        }
+        .tag .remove-tag { cursor: pointer; font-weight: 700; }
+        .tag-input {
+            border: none; outline: none; font-size: 13px;
+            flex: 1; min-width: 80px; background: transparent;
+            font-family: var(--font);
+        }
+        .toggle-row {
+            display: flex; align-items: center; gap: 12px;
+            padding: 8px 0; font-size: 13px; color: #374151;
+        }
+        .form-check-input[type=checkbox].toggle-switch {
+            width: 40px; height: 22px; border-radius: 20px; cursor: pointer;
+        }
+        .edu-row {
+            display: grid; grid-template-columns: 1fr 1fr 120px 120px 40px;
+            gap: 8px; align-items: center; margin-bottom: 8px;
+        }
+        .award-row {
+            display: grid; grid-template-columns: 1fr 140px 40px;
+            gap: 8px; align-items: center; margin-bottom: 8px;
+        }
+        .btn-add-row {
+            background: none; border: none; color: var(--accent);
+            font-size: 22px; cursor: pointer; padding: 0;
+        }
+        .btn-remove-row {
+            width: 30px; height: 30px; border-radius: 50%;
+            border: none; background: #fee2e2;
+            color: #ef4444; display: flex; align-items: center;
+            justify-content: center; cursor: pointer;
+        }
+        .form-footer {
+            display: flex; justify-content: flex-end; gap: 10px;
+            padding: 18px 28px; border-top: 1px solid var(--border);
+            background: #f8fafc;
+        }
+        .btn-cancel {
+            border: 1.5px solid var(--border); background: var(--card);
+            border-radius: 8px; padding: 9px 22px;
+            font-size: 14px; color: var(--text); cursor: pointer;
+            font-family: var(--font); font-weight: 500;
+        }
+        .btn-cancel:hover { border-color: var(--accent); color: var(--accent); }
+        .btn-submit {
+            background: var(--accent); color: #fff; border: none;
+            border-radius: 8px; padding: 9px 28px;
+            font-size: 14px; font-weight: 600; cursor: pointer;
+            font-family: var(--font);
+            display: flex; align-items: center; gap: 8px;
+        }
+        .btn-submit:hover { background: #4f46e5; }
+
+        /* Footer */
+        .footer { text-align: center; padding: 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); background: var(--card); }
+        .footer a { color: var(--accent); text-decoration: none; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+<!-- Lưu doctorId và isNewDoctor để JS dùng -->
+<input type="hidden" id="doctorId" th:value="${doctor != null ? doctor.id : ''}">
+<input type="hidden" id="isNewDoctor" th:value="${isNewDoctor != null ? isNewDoctor : false}">
+
+<!-- ══════════ SIDEBAR ══════════ -->
+<aside class="sidebar">
+    <div class="sidebar-logo">
+        <div class="logo-icon">✚</div>
+        <div class="logo-text">Pre<span>clinic</span></div>
+        <i class="fas fa-chevron-left" style="margin-left:auto;color:#475569;font-size:11px;cursor:pointer;"></i>
+    </div>
+
+    <div class="sidebar-clinic">
+        <div class="clinic-avatar">TC</div>
+        <div>
+            <div class="clinic-name">Trustcare Clinic</div>
+            <div class="clinic-loc">Las Vegas</div>
+        </div>
+        <i class="fas fa-arrows-alt-h clinic-arrow"></i>
+    </div>
+
+    <nav class="sidebar-nav">
+        <div class="nav-label">Main Menu</div>
+
+        <a href="/doctor-dashboard" class="nav-item">
+            <i class="fas fa-th-large"></i> Tổng quan
+            <i class="fas fa-chevron-right" style="margin-left:auto;font-size:10px;opacity:0.4;"></i>
+        </a>
+        <a href="/today-appointments" class="nav-item">
+            <i class="fas fa-calendar-check"></i> Lịch khám hôm nay
+            <span class="nav-badge yellow" th:text="${pendingCount ?: 3}">3</span>
+        </a>
+        <a href="/follow-up" class="nav-item">
+            <i class="fas fa-history"></i> Lịch tái khám
+            <i class="fas fa-chevron-right" style="margin-left:auto;font-size:10px;opacity:0.4;"></i>
+        </a>
+        <a href="/appointments" class="nav-item">
+            <i class="fas fa-bell"></i> Yêu cầu xác nhận
+            <span class="nav-badge" th:text="${pendingCount ?: 2}">2</span>
+        </a>
+        <a href="/medical-records" class="nav-item">
+            <i class="fas fa-file-medical-alt"></i> Ghi chú / kết quả khám
+            <i class="fas fa-chevron-right" style="margin-left:auto;font-size:10px;opacity:0.4;"></i>
+        </a>
+        <a href="/prescriptions" class="nav-item">
+            <i class="fas fa-pills"></i> Quản lý kê thuốc
+            <i class="fas fa-chevron-right" style="margin-left:auto;font-size:10px;opacity:0.4;"></i>
+        </a>
+        <a href="/edit-doctor" class="nav-item active">
+            <i class="fas fa-user-edit"></i> Thông tin cá nhân
+            <i class="fas fa-chevron-right" style="margin-left:auto;font-size:10px;opacity:0.4;"></i>
+        </a>
+        <a href="#" class="nav-item">
+            <i class="fas fa-question-circle"></i> Hỗ trợ
+            <i class="fas fa-chevron-right" style="margin-left:auto;font-size:10px;opacity:0.4;"></i>
+        </a>
+    </nav>
+
+    <div class="sidebar-footer">
+        <div class="sidebar-user">
+            <div class="user-avatar">BS</div>
+            <div>
+                <div class="user-name" th:text="${doctor != null ? doctor.name : 'Bác sĩ'}">Bác sĩ</div>
+                <div class="user-role">Doctor</div>
+            </div>
+            <i class="fas fa-ellipsis-v" style="margin-left:auto;color:#475569;font-size:12px;"></i>
+        </div>
+    </div>
+</aside>
+
+<!-- ══════════ MAIN ══════════ -->
+<div class="main">
+
+    <!-- TOP BAR -->
+    <div class="topbar">
+        <div class="topbar-search">
+            <i class="fas fa-search" style="color:#94a3b8;font-size:13px;"></i>
+            <input type="text" placeholder="Tìm kiếm..."/>
+            <kbd style="font-size:10px;color:#94a3b8;background:#e2e8f0;padding:2px 6px;border-radius:4px;">⌘K</kbd>
+        </div>
+        <div class="topbar-right">
+            <div class="topbar-btn"><i class="fas fa-calendar"></i></div>
+            <div class="topbar-btn"><i class="fas fa-cog"></i></div>
+            <div class="topbar-btn">
+                <i class="fas fa-bell"></i>
+                <span class="notif-dot"></span>
+            </div>
+            <div class="topbar-avatar">BS</div>
+        </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+        <!-- Welcome Banner – chỉ hiển thị khi isNewDoctor = true -->
+        <div class="welcome-banner" id="welcomeBanner" th:if="${isNewDoctor}" style="display:none;">
+            <div class="welcome-text">
+                <h2>🎉 Chào mừng bạn đến với Preclinic!</h2>
+                <p>Tài khoản của bạn đã được tạo thành công. Vui lòng cập nhật đầy đủ thông tin cá nhân để hệ thống hoạt động tốt nhất và bệnh nhân có thể tìm thấy bạn.</p>
+                <div class="welcome-steps">
+                    <div class="welcome-step"><i class="fas fa-user"></i> Thông tin liên hệ</div>
+                    <div class="welcome-step"><i class="fas fa-map-marker-alt"></i> Địa chỉ</div>
+                    <div class="welcome-step"><i class="fas fa-calendar-alt"></i> Lịch hẹn</div>
+                    <div class="welcome-step"><i class="fas fa-graduation-cap"></i> Học vấn</div>
+                </div>
+            </div>
+            <div class="welcome-icon">👨‍⚕️</div>
+            <button class="btn-skip-banner" onclick="document.getElementById('welcomeBanner').style.display='none'">
+                <i class="fas fa-times"></i> Bỏ qua
+            </button>
+        </div>
+
+        <!-- Form -->
+        <div class="form-wrapper">
+
+            <!-- Header -->
+            <div class="form-header">
+                <div>
+                    <h5>Thông Tin Cá Nhân</h5>
+                    <div class="form-header-sub">Cập nhật hồ sơ bác sĩ của bạn</div>
+                </div>
+                <a href="/doctor-dashboard" style="text-decoration:none;">
+                    <button class="btn-cancel" style="display:flex;align-items:center;gap:6px;">
+                        <i class="fas fa-arrow-left" style="font-size:12px;"></i> Quay lại
+                    </button>
+                </a>
+            </div>
+
+            <!-- ── THÔNG TIN LIÊN HỆ ── -->
+            <div class="section-title"><i class="fas fa-id-card"></i> Thông tin liên hệ</div>
+            <div class="form-body">
+                <div class="avatar-upload">
+                    <div class="avatar-circle" onclick="document.getElementById('avatarInput').click()">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <input type="file" id="avatarInput" accept="image/*" style="display:none">
+                    <div class="avatar-label">Ảnh hồ sơ</div>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Tên</label>
+                        <input type="text" class="form-control" id="name"
+                               th:value="${doctor != null ? doctor.name : ''}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Tên đăng nhập</label>
+                        <input type="text" class="form-control" id="username"
+                               th:value="${doctor != null ? doctor.username : ''}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">SĐT <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="phone" required
+                               th:value="${doctor != null ? doctor.phone : ''}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-control" id="email"
+                               th:value="${doctor != null ? doctor.email : ''}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Ngày sinh</label>
+                        <input type="date" class="form-control" id="dob"
+                               th:value="${doctor != null ? doctor.dob : ''}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Số năm kinh nghiệm</label>
+                        <input type="text" class="form-control" id="experienceYears"
+                               th:value="${doctor != null ? doctor.experienceYears : ''}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Phòng ban</label>
+                        <select class="form-select" id="department">
+                            <option value="">Select</option>
+                            <option th:each="opt : ${ {'Cardiology','Orthopedics','Pediatrics','Gynecology','Psychiatry','Neurology','Dermatology','General'} }"
+                                    th:value="${opt}" th:text="${opt}"
+                                    th:selected="${doctor != null and doctor.department == opt}">
+                            </option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Chức vụ</label>
+                        <select class="form-select" id="designation">
+                            <option value="">Select</option>
+                            <option th:each="opt : ${ {'Cardiologist','Orthopedic Surgeon','Pediatrician','Gynecologist','Psychiatrist','Neurologist','Dermatologist','General Practitioner'} }"
+                                    th:value="${opt}" th:text="${opt}"
+                                    th:selected="${doctor != null and doctor.designation == opt}">
+                            </option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Số giấy phép hành nghề</label>
+                        <input type="text" class="form-control" id="licenseNumber"
+                               th:value="${doctor != null ? doctor.licenseNumber : ''}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Ngôn ngữ sử dụng</label>
+                        <div class="tag-container" id="tagContainer">
+                            <input class="tag-input" id="langInput" placeholder="Nhập ngôn ngữ, Enter để thêm">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Nhóm máu</label>
+                        <select class="form-select" id="bloodGroup">
+                            <option value="">Select</option>
+                            <option th:each="opt : ${ {'A+','A-','B+','B-','O+','O-','AB+','AB-'} }"
+                                    th:value="${opt}" th:text="${opt}"
+                                    th:selected="${doctor != null and doctor.bloodGroup == opt}">
+                            </option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Giới tính</label>
+                        <select class="form-select" id="gender">
+                            <option value="">Select</option>
+                            <option th:each="opt : ${ {'Male','Female','Other'} }"
+                                    th:value="${opt}" th:text="${opt}"
+                                    th:selected="${doctor != null and doctor.gender == opt}">
+                            </option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Tiểu sử</label>
+                        <textarea class="form-control" id="bio" rows="3"
+                                  th:text="${doctor != null ? doctor.bio : ''}"></textarea>
+                    </div>
+                    <div class="col-12">
+                        <div class="toggle-row">
+                            <input class="form-check-input toggle-switch" type="checkbox" id="featureOnWebsite"
+                                   th:checked="${doctor != null and doctor.featureOnWebsite}">
+                            <label for="featureOnWebsite">Feature On Website</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── THÔNG TIN ĐỊA CHỈ ── -->
+            <div class="section-title"><i class="fas fa-map-marker-alt"></i> Thông tin địa chỉ</div>
+            <div class="form-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Địa chỉ 1</label>
+                        <input type="text" class="form-control" id="address1"
+                               th:value="${doctor != null ? doctor.address1 : ''}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Địa chỉ 2</label>
+                        <input type="text" class="form-control" id="address2"
+                               th:value="${doctor != null ? doctor.address2 : ''}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Quốc gia</label>
+                        <select class="form-select" id="country">
+                            <option value="">Select</option>
+                            <option th:each="opt : ${ {'Vietnam','USA','UK','Australia','Japan','Singapore'} }"
+                                    th:value="${opt}" th:text="${opt}"
+                                    th:selected="${doctor != null and doctor.country == opt}">
+                            </option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Thành phố</label>
+                        <select class="form-select" id="city">
+                            <option value="">Select</option>
+                            <option th:each="opt : ${ {'Hồ Chí Minh','Hà Nội','Đà Nẵng','Cần Thơ'} }"
+                                    th:value="${opt}" th:text="${opt}"
+                                    th:selected="${doctor != null and doctor.city == opt}">
+                            </option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Huyện</label>
+                        <select class="form-select" id="district">
+                            <option value="">Select</option>
+                            <option th:if="${doctor != null and doctor.district != null}"
+                                    th:value="${doctor.district}" th:text="${doctor.district}" selected>
+                            </option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Xã</label>
+                        <input type="text" class="form-control" id="ward"
+                               th:value="${doctor != null ? doctor.ward : ''}">
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── THÔNG TIN LỊCH HẸN ── -->
+            <div class="section-title"><i class="fas fa-calendar-alt"></i> Thông tin lịch hẹn</div>
+            <div class="form-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Loại lịch hẹn</label>
+                        <select class="form-select" id="appointmentType">
+                            <option th:each="opt : ${ {'Online Consultation','In-person','Both'} }"
+                                    th:value="${opt}" th:text="${opt}"
+                                    th:selected="${doctor != null and doctor.appointmentType == opt}">
+                            </option>
+                        </select>
+                    </div>
+                    <div class="col-md-6"></div>
+                    <div class="col-md-6">
+                        <label class="form-label">Chấp nhận đặt trước</label>
+                        <div class="input-group">
+                            <input type="number" class="form-control" id="advanceBookingDays" min="0"
+                                   th:value="${doctor != null ? doctor.advanceBookingDays : ''}">
+                            <span class="input-group-text" style="font-size:13px">Days</span>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Thời lượng hẹn</label>
+                        <div class="input-group">
+                            <input type="number" class="form-control" id="appointmentDuration" min="0"
+                                   th:value="${doctor != null ? doctor.appointmentDuration : ''}">
+                            <span class="input-group-text" style="font-size:13px">Mins</span>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Phí tư vấn</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" class="form-control" id="consultationFee" min="0"
+                                   th:value="${doctor != null ? doctor.consultationFee : ''}">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Số lượng đặt tối đa mỗi khung giờ</label>
+                        <input type="number" class="form-control" id="maxAppointmentsPerSlot" min="1"
+                               th:value="${doctor != null ? doctor.maxAppointmentsPerSlot : ''}">
+                    </div>
+                    <div class="col-12">
+                        <div class="toggle-row">
+                            <input class="form-check-input toggle-switch" type="checkbox" id="showOnBookingPage"
+                                   th:checked="${doctor != null and doctor.showOnBookingPage}">
+                            <label for="showOnBookingPage">Hiển thị trên trang đặt lịch</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── THÔNG TIN HỌC VẤN ── -->
+            <div class="section-title"><i class="fas fa-graduation-cap"></i> Thông tin học vấn</div>
+            <div class="form-body">
+                <div class="row g-2 mb-1" style="font-size:12px; color:#9ca3af; font-weight:600; padding:0 4px">
+                    <div class="col">Bằng cấp</div>
+                    <div class="col">Trường/Đại học</div>
+                    <div class="col">Từ</div>
+                    <div class="col">Đến</div>
+                    <div style="width:40px"></div>
+                </div>
+                <div id="educationRows"></div>
+                <button class="btn-add-row" onclick="addEduRow()"><i class="fas fa-plus-circle"></i></button>
+            </div>
+
+            <!-- ── GIẢI THƯỞNG ── -->
+            <div class="section-title"><i class="fas fa-trophy"></i> Giải thưởng &amp; Công nhận</div>
+            <div class="form-body">
+                <div class="row g-2 mb-1" style="font-size:12px; color:#9ca3af; font-weight:600; padding:0 4px">
+                    <div class="col">Name</div>
+                    <div class="col-4">Date</div>
+                    <div style="width:40px"></div>
+                </div>
+                <div id="awardRows"></div>
+                <button class="btn-add-row" onclick="addAwardRow()"><i class="fas fa-plus-circle"></i></button>
+            </div>
+
+            <!-- ── CHỨNG CHỈ ── -->
+            <div class="section-title"><i class="fas fa-certificate"></i> Chứng chỉ</div>
+            <div class="form-body">
+                <div class="row g-2 mb-1" style="font-size:12px; color:#9ca3af; font-weight:600; padding:0 4px">
+                    <div class="col">Name</div>
+                    <div class="col-4">Date</div>
+                    <div style="width:40px"></div>
+                </div>
+                <div id="certRows"></div>
+                <button class="btn-add-row" onclick="addCertRow()"><i class="fas fa-plus-circle"></i></button>
+            </div>
+
+            <!-- Footer -->
+            <div class="form-footer">
+                <button class="btn-cancel" id="btnCancel">Hủy</button>
+                <button class="btn-submit" onclick="submitEdit()">
+                    <i class="fas fa-save"></i> Lưu thay đổi
+                </button>
+            </div>
+
+        </div><!-- /form-wrapper -->
+    </div><!-- /content -->
+
+    <div class="footer">2025 © <a href="#">Preclinic</a>, All Rights Reserved</div>
+</div><!-- /main -->
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script th:inline="javascript">
+
+    const doctorId    = /*[[${doctor != null ? doctor.id : 0}]]*/ 0;
+    const isNewDoctor = /*[[${isNewDoctor != null ? isNewDoctor : false}]]*/ false;
+
+    // Hiển thị banner chào mừng nếu là bác sĩ mới đăng ký
+    if (isNewDoctor) {
+        document.getElementById('welcomeBanner').style.display = 'flex';
+    }
+
+    // Nút hủy
+    document.getElementById('btnCancel').onclick = () => {
+        if (isNewDoctor) {
+            // Bác sĩ mới: hủy vẫn về dashboard
+            window.location.href = '/doctor-dashboard';
+        } else {
+            window.location.href = '/doctor-detail?id=' + doctorId;
+        }
+    };
+
+    // ── TAG INPUT (languages) ──
+    const tags = [];
+    const tagContainer = document.getElementById('tagContainer');
+    const langInput    = document.getElementById('langInput');
+
+    const savedLangs = /*[[${doctor != null ? doctor.languages : ''}]]*/ '';
+    if (savedLangs) {
+        savedLangs.split(',').map(s => s.trim()).filter(Boolean).forEach(addTag);
+    }
+
+    langInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && this.value.trim()) {
+            e.preventDefault();
+            addTag(this.value.trim());
+            this.value = '';
+        }
+    });
+
+    function addTag(text) {
+        if (tags.includes(text)) return;
+        tags.push(text);
+        const tag = document.createElement('div');
+        tag.className = 'tag';
+        tag.innerHTML = `${text} <span class="remove-tag" onclick="removeTag('${text}', this)">×</span>`;
+        tagContainer.insertBefore(tag, langInput);
+    }
+
+    function removeTag(text, el) {
+        tags.splice(tags.indexOf(text), 1);
+        el.parentElement.remove();
+    }
+
+    // ── EDUCATION ──
+    function addEduRow(degree='', school='', from='', to='') {
+        const row = document.createElement('div');
+        row.className = 'edu-row';
+        row.innerHTML = `
+            <input type="text" class="form-control" placeholder="Bằng cấp" value="${degree}">
+            <input type="text" class="form-control" placeholder="Trường" value="${school}">
+            <input type="date" class="form-control" value="${from}">
+            <input type="date" class="form-control" value="${to}">
+            <button class="btn-remove-row" onclick="this.parentElement.remove()"><i class="fas fa-trash"></i></button>
+        `;
+        document.getElementById('educationRows').appendChild(row);
+    }
+
+    const eduJson = /*[[${doctor != null ? doctor.education : '[]'}]]*/ '[]';
+    try {
+        JSON.parse(eduJson || '[]').forEach(e => addEduRow(e.degree||'', e.school||'', e.from||'', e.to||''));
+    } catch(e) { addEduRow(); }
+    if (!document.getElementById('educationRows').children.length) addEduRow();
+
+    // ── AWARDS ──
+    function addAwardRow(name='', date='') {
+        const row = document.createElement('div');
+        row.className = 'award-row';
+        row.innerHTML = `
+            <input type="text" class="form-control" placeholder="Tên giải thưởng" value="${name}">
+            <input type="date" class="form-control" value="${date}">
+            <button class="btn-remove-row" onclick="this.parentElement.remove()"><i class="fas fa-trash"></i></button>
+        `;
+        document.getElementById('awardRows').appendChild(row);
+    }
+
+    const awardsJson = /*[[${doctor != null ? doctor.awards : '[]'}]]*/ '[]';
+    try {
+        JSON.parse(awardsJson || '[]').forEach(a => addAwardRow(a.name||'', a.date||''));
+    } catch(e) { addAwardRow(); }
+    if (!document.getElementById('awardRows').children.length) addAwardRow();
+
+    // ── CERTIFICATIONS ──
+    function addCertRow(name='', date='') {
+        const row = document.createElement('div');
+        row.className = 'award-row';
+        row.innerHTML = `
+            <input type="text" class="form-control" placeholder="Tên chứng chỉ" value="${name}">
+            <input type="date" class="form-control" value="${date}">
+            <button class="btn-remove-row" onclick="this.parentElement.remove()"><i class="fas fa-trash"></i></button>
+        `;
+        document.getElementById('certRows').appendChild(row);
+    }
+
+    const certsJson = /*[[${doctor != null ? doctor.certifications : '[]'}]]*/ '[]';
+    try {
+        JSON.parse(certsJson || '[]').forEach(c => addCertRow(c.name||'', c.date||''));
+    } catch(e) { addCertRow(); }
+    if (!document.getElementById('certRows').children.length) addCertRow();
+
+    // ── SUBMIT ──
+    function submitEdit() {
+        const phone = document.getElementById('phone').value.trim();
+        if (!phone) { alert('Vui lòng nhập số điện thoại!'); return; }
+
+        const eduRows = [];
+        document.querySelectorAll('#educationRows .edu-row').forEach(row => {
+            const inputs = row.querySelectorAll('input');
+            eduRows.push({ degree: inputs[0].value, school: inputs[1].value, from: inputs[2].value, to: inputs[3].value });
+        });
+
+        const awardRows = [];
+        document.querySelectorAll('#awardRows .award-row').forEach(row => {
+            const inputs = row.querySelectorAll('input');
+            awardRows.push({ name: inputs[0].value, date: inputs[1].value });
+        });
+
+        const certRows = [];
+        document.querySelectorAll('#certRows .award-row').forEach(row => {
+            const inputs = row.querySelectorAll('input');
+            certRows.push({ name: inputs[0].value, date: inputs[1].value });
+        });
+
+        const doctor = {
+            name:                   document.getElementById('name').value,
+            username:               document.getElementById('username').value,
+            phone:                  phone,
+            email:                  document.getElementById('email').value,
+            dob:                    document.getElementById('dob').value,
+            experienceYears:        document.getElementById('experienceYears').value,
+            department:             document.getElementById('department').value,
+            designation:            document.getElementById('designation').value,
+            licenseNumber:          document.getElementById('licenseNumber').value,
+            languages:              tags.join(', '),
+            bloodGroup:             document.getElementById('bloodGroup').value,
+            gender:                 document.getElementById('gender').value,
+            bio:                    document.getElementById('bio').value,
+            featureOnWebsite:       document.getElementById('featureOnWebsite').checked,
+            address1:               document.getElementById('address1').value,
+            address2:               document.getElementById('address2').value,
+            country:                document.getElementById('country').value,
+            city:                   document.getElementById('city').value,
+            district:               document.getElementById('district').value,
+            ward:                   document.getElementById('ward').value,
+            appointmentType:        document.getElementById('appointmentType').value,
+            advanceBookingDays:     parseInt(document.getElementById('advanceBookingDays').value) || null,
+            appointmentDuration:    parseInt(document.getElementById('appointmentDuration').value) || null,
+            consultationFee:        parseFloat(document.getElementById('consultationFee').value) || null,
+            maxAppointmentsPerSlot: parseInt(document.getElementById('maxAppointmentsPerSlot').value) || null,
+            showOnBookingPage:      document.getElementById('showOnBookingPage').checked,
+            education:              JSON.stringify(eduRows),
+            awards:                 JSON.stringify(awardRows),
+            certifications:         JSON.stringify(certRows)
+        };
+
+        fetch('/doctors/' + doctorId, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(doctor)
+        })
+        .then(res => {
+            if (!res.ok) throw new Error('Lỗi server');
+            return res.json();
+        })
+        .then(() => {
+            alert('Cập nhật thành công!');
+            // Sau khi lưu luôn về dashboard
+            window.location.href = '/doctor-dashboard';
+        })
+        .catch(() => alert('Không thể cập nhật bác sĩ!'));
+    }
+</script>
+</body>
+</html>

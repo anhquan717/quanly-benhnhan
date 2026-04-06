@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bạn là ai? – Preclinic</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --green-btn: #4a6e24;
+            --green-hover: #395519;
+            --text: #1a1a1a;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --bg: #f8fafc;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 680px;
+            animation: fadeUp 0.5s ease both;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Logo */
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 48px;
+        }
+        .logo-icon {
+            width: 40px; height: 40px;
+            background: linear-gradient(135deg, #4a6e24, #7aad3a);
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            color: #fff; font-size: 18px; font-weight: 800;
+        }
+        .logo-name {
+            font-family: 'DM Serif Display', serif;
+            font-size: 22px; color: var(--text);
+        }
+        .logo-name span { color: #4a6e24; }
+
+        /* Heading */
+        .heading {
+            font-family: 'DM Serif Display', serif;
+            font-size: 32px;
+            color: var(--text);
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .sub {
+            text-align: center;
+            color: var(--muted);
+            font-size: 15px;
+            margin-bottom: 44px;
+        }
+
+        /* Role cards */
+        .roles {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin-bottom: 36px;
+        }
+
+        .role-card {
+            border: 2px solid var(--border);
+            border-radius: 16px;
+            padding: 32px 20px 28px;
+            text-align: center;
+            cursor: pointer;
+            background: #fff;
+            transition: all 0.22s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .role-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(160deg, rgba(74,110,36,0.04), transparent);
+            opacity: 0;
+            transition: opacity 0.22s;
+        }
+        .role-card:hover {
+            border-color: #a3c47a;
+            box-shadow: 0 8px 28px rgba(74,110,36,0.12);
+            transform: translateY(-3px);
+        }
+        .role-card:hover::before { opacity: 1; }
+
+        .role-card.selected {
+            border-color: var(--green-btn);
+            background: #f2f8eb;
+            box-shadow: 0 0 0 4px rgba(74,110,36,0.12), 0 8px 28px rgba(74,110,36,0.12);
+        }
+
+        /* Check mark */
+        .check-mark {
+            position: absolute;
+            top: 14px; right: 14px;
+            width: 22px; height: 22px;
+            border-radius: 50%;
+            background: var(--green-btn);
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0;
+            transform: scale(0.6);
+            transition: all 0.2s ease;
+        }
+        .check-mark svg { width: 12px; height: 12px; stroke: #fff; stroke-width: 2.5; fill: none; }
+        .role-card.selected .check-mark { opacity: 1; transform: scale(1); }
+
+        .role-icon {
+            width: 68px; height: 68px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 28px;
+            margin: 0 auto 18px;
+            transition: transform 0.2s;
+        }
+        .role-card:hover .role-icon { transform: scale(1.08); }
+
+        .icon-patient  { background: #fef3c7; }
+        .icon-doctor   { background: #dbeafe; }
+        .icon-admin    { background: #f3e8ff; }
+
+        .role-title {
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 6px;
+        }
+        .role-desc {
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        /* Continue button */
+        .btn-continue {
+            width: 100%;
+            padding: 14px;
+            background: var(--green-btn);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
+            font-family: 'DM Sans', sans-serif;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s, opacity 0.2s;
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        .btn-continue.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        .btn-continue.active:hover { background: var(--green-hover); }
+        .btn-continue.active:active { transform: scale(0.99); }
+
+        .note {
+            text-align: center;
+            font-size: 13px;
+            color: #9ca3af;
+            margin-top: 18px;
+        }
+
+        @media (max-width: 560px) {
+            .roles { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- Logo -->
+    <div class="logo">
+        <div class="logo-icon">+</div>
+        <div class="logo-name">Pre<span>clinic</span></div>
+    </div>
+
+    <div class="heading">Bạn là ai?</div>
+    <div class="sub">Chọn vai trò của bạn để tiếp tục trải nghiệm phù hợp nhất</div>
+
+    <!-- Role cards -->
+    <div class="roles">
+
+        <!-- Bệnh nhân -->
+        <div class="role-card" id="card-patient" onclick="selectRole('patient')">
+            <div class="check-mark">
+                <svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg>
+            </div>
+            <div class="role-icon icon-patient">🧑‍⚕️</div>
+            <div class="role-title">Bệnh nhân</div>
+            <div class="role-desc">Đặt lịch khám, theo dõi sức khỏe và quản lý hồ sơ y tế của bạn</div>
+        </div>
+
+        <!-- Bác sĩ -->
+        <div class="role-card" id="card-doctor" onclick="selectRole('doctor')">
+            <div class="check-mark">
+                <svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg>
+            </div>
+            <div class="role-icon icon-doctor">👨‍⚕️</div>
+            <div class="role-title">Bác sĩ</div>
+            <div class="role-desc">Quản lý lịch khám, hồ sơ bệnh nhân và kết quả điều trị</div>
+        </div>
+
+        <!-- Admin -->
+        <div class="role-card" id="card-admin" onclick="selectRole('admin')">
+            <div class="check-mark">
+                <svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg>
+            </div>
+            <div class="role-icon icon-admin">🛡️</div>
+            <div class="role-title">Quản trị viên</div>
+            <div class="role-desc">Quản lý toàn hệ thống, bác sĩ, bệnh nhân và cài đặt phòng khám</div>
+        </div>
+
+    </div>
+
+    <button class="btn-continue" id="btnContinue" onclick="handleContinue()">
+        Tiếp tục →
+    </button>
+
+    <div class="note">Bạn có thể thay đổi vai trò sau trong phần cài đặt tài khoản</div>
+
+</div>
+
+<script>
+    let selectedRole = null;
+
+    function selectRole(role) {
+        // Bỏ selected tất cả
+        ['patient','doctor','admin'].forEach(r => {
+            document.getElementById('card-' + r).classList.remove('selected');
+        });
+        // Chọn card mới
+        document.getElementById('card-' + role).classList.add('selected');
+        selectedRole = role;
+        document.getElementById('btnContinue').classList.add('active');
+    }
+
+    function handleContinue() {
+        if (!selectedRole) return;
+
+        const btn = document.getElementById('btnContinue');
+        btn.textContent = 'Đang chuyển hướng...';
+        btn.style.pointerEvents = 'none';
+
+        setTimeout(() => {
+            if (selectedRole === 'patient') {
+                window.location.href = '/patient-info';      // → Điền thông tin bệnh nhân
+            } else if (selectedRole === 'doctor') {
+                window.location.href = '/doctor-dashboard';  // → Dashboard bác sĩ
+            } else if (selectedRole === 'admin') {
+                window.location.href = '/admin-dashboard';   // → Dashboard admin
+            }
+        }, 600);
+    }
+</script>
+</body>
+</html>

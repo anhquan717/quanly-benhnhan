@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Thêm Bác Sĩ</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background: #f4f6fa; font-family: 'Segoe UI', sans-serif; }
+
+        .form-wrapper {
+            max-width: 780px; margin: 32px auto;
+            background: #fff; border-radius: 16px;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+
+        /* Header */
+        .form-header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 20px 28px; border-bottom: 1px solid #f3f4f6;
+        }
+        .form-header h5 { font-size: 17px; font-weight: 700; margin: 0; }
+        .btn-close-custom {
+            background: none; border: none; font-size: 20px;
+            color: #9ca3af; cursor: pointer; padding: 0;
+        }
+
+        /* Section title */
+        .section-title {
+            background: #f8fafc; padding: 10px 28px;
+            font-size: 13px; font-weight: 700; color: #374151;
+            border-top: 1px solid #f3f4f6; border-bottom: 1px solid #f3f4f6;
+            margin: 0;
+        }
+
+        .form-body { padding: 20px 28px; }
+
+        /* Avatar upload */
+        .avatar-upload {
+            display: flex; flex-direction: column; align-items: center;
+            margin-bottom: 20px;
+        }
+        .avatar-circle {
+            width: 80px; height: 80px; border-radius: 50%;
+            background: #e5e7eb; display: flex; align-items: center;
+            justify-content: center; font-size: 32px; color: #9ca3af;
+            cursor: pointer; border: 2px dashed #d1d5db;
+            position: relative; overflow: hidden;
+        }
+        .avatar-circle:hover { border-color: #3b82f6; color: #3b82f6; }
+        .avatar-label { font-size: 12px; color: #9ca3af; margin-top: 6px; }
+
+        /* Form controls */
+        .form-label { font-size: 13px; font-weight: 500; color: #374151; margin-bottom: 4px; }
+        .form-control, .form-select {
+            font-size: 13px; border: 1.5px solid #e5e7eb;
+            border-radius: 8px; padding: 9px 12px;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: #3b82f6; box-shadow: 0 0 0 3px #bfdbfe44;
+        }
+
+        /* Tag input (languages) */
+        .tag-container {
+            display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+            border: 1.5px solid #e5e7eb; border-radius: 8px;
+            padding: 7px 10px; min-height: 42px; cursor: text;
+        }
+        .tag {
+            background: #eff6ff; color: #3b82f6;
+            border-radius: 6px; padding: 3px 10px;
+            font-size: 12px; display: flex; align-items: center; gap: 5px;
+        }
+        .tag .remove-tag { cursor: pointer; font-weight: 700; }
+        .tag-input {
+            border: none; outline: none; font-size: 13px;
+            flex: 1; min-width: 80px; background: transparent;
+        }
+
+        /* Toggle switch */
+        .toggle-row {
+            display: flex; align-items: center; gap: 12px;
+            padding: 8px 0; font-size: 13px; color: #374151;
+        }
+        .form-check-input[type=checkbox].toggle-switch {
+            width: 40px; height: 22px; border-radius: 20px;
+            cursor: pointer;
+        }
+
+        /* Day tabs */
+        .day-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+        .day-tab {
+            padding: 6px 14px; border-radius: 8px; font-size: 13px;
+            border: 1.5px solid #e5e7eb; background: #fff;
+            cursor: pointer; color: #374151; transition: all 0.15s;
+        }
+        .day-tab.active { background: #3b82f6; color: #fff; border-color: #3b82f6; }
+
+        /* Schedule row */
+        .schedule-row {
+            display: grid; grid-template-columns: 1fr 140px 140px 40px;
+            gap: 8px; align-items: center; margin-bottom: 8px;
+        }
+        .btn-schedule-add {
+            width: 32px; height: 32px; border-radius: 50%;
+            border: 1.5px solid #3b82f6; background: #fff;
+            color: #3b82f6; display: flex; align-items: center;
+            justify-content: center; cursor: pointer; font-size: 16px;
+        }
+        .btn-schedule-remove {
+            width: 32px; height: 32px; border-radius: 50%;
+            border: none; background: #fee2e2;
+            color: #ef4444; display: flex; align-items: center;
+            justify-content: center; cursor: pointer; font-size: 16px;
+        }
+
+        /* Education / Awards rows */
+        .edu-row {
+            display: grid; grid-template-columns: 1fr 1fr 120px 120px 40px;
+            gap: 8px; align-items: center; margin-bottom: 8px;
+        }
+        .award-row {
+            display: grid; grid-template-columns: 1fr 140px 40px;
+            gap: 8px; align-items: center; margin-bottom: 8px;
+        }
+        .btn-add-row {
+            background: none; border: none; color: #3b82f6;
+            font-size: 22px; cursor: pointer; padding: 0;
+        }
+        .btn-remove-row {
+            width: 30px; height: 30px; border-radius: 50%;
+            border: none; background: #fee2e2;
+            color: #ef4444; display: flex; align-items: center;
+            justify-content: center; cursor: pointer;
+        }
+
+        /* Footer buttons */
+        .form-footer {
+            display: flex; justify-content: flex-end; gap: 10px;
+            padding: 18px 28px; border-top: 1px solid #f3f4f6;
+        }
+        .btn-cancel {
+            border: 1.5px solid #e5e7eb; background: #fff;
+            border-radius: 8px; padding: 9px 22px;
+            font-size: 14px; color: #374151; cursor: pointer;
+        }
+        .btn-submit {
+            background: #3b82f6; color: #fff; border: none;
+            border-radius: 8px; padding: 9px 28px;
+            font-size: 14px; font-weight: 600; cursor: pointer;
+        }
+        .btn-submit:hover { background: #2563eb; }
+    </style>
+</head>
+<body>
+
+<div class="form-wrapper">
+
+    <!-- Header -->
+    <div class="form-header">
+        <h5>Thêm Bác sĩ</h5>
+        <button class="btn-cancel" onclick="window.location.href='/doctors'">Hủy</button>
+        <i class="fas fa-times"></i>
+        </button>
+    </div>
+
+    <!-- ── THÔNG TIN LIÊN HỆ ── -->
+    <div class="section-title">Thông tin liên hệ</div>
+    <div class="form-body">
+
+        <!-- Avatar -->
+        <div class="avatar-upload">
+            <div class="avatar-circle" onclick="document.getElementById('avatarInput').click()">
+                <i class="fas fa-user"></i>
+            </div>
+            <input type="file" id="avatarInput" accept="image/*" style="display:none">
+            <div class="avatar-label">Ảnh hồ sơ</div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">Tên</label>
+                <input type="text" class="form-control" id="name" placeholder="">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Tên đăng nhập</label>
+                <input type="text" class="form-control" id="username" placeholder="">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">SDTr <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="phone" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Email</label>
+                <input type="email" class="form-control" id="email">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Ngày sinh</label>
+                <input type="date" class="form-control" id="dob">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Số năm kinh nghiệm</label>
+                <input type="text" class="form-control" id="experienceYears">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Phòng ban</label>
+                <select class="form-select" id="department">
+                    <option value="">Select</option>
+                    <option>Cardiology</option>
+                    <option>Orthopedics</option>
+                    <option>Pediatrics</option>
+                    <option>Gynecology</option>
+                    <option>Psychiatry</option>
+                    <option>Neurology</option>
+                    <option>Dermatology</option>
+                    <option>General</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Chức vụ</label>
+                <select class="form-select" id="designation">
+                    <option value="">Select</option>
+                    <option>Cardiologist</option>
+                    <option>Orthopedic Surgeon</option>
+                    <option>Pediatrician</option>
+                    <option>Gynecologist</option>
+                    <option>Psychiatrist</option>
+                    <option>Neurologist</option>
+                    <option>Dermatologist</option>
+                    <option>General Practitioner</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Số giấy phép hành nghề</label>
+                <input type="text" class="form-control" id="licenseNumber">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Ngôn ngữ sử dụng</label>
+                <div class="tag-container" id="tagContainer">
+                    <input class="tag-input" id="langInput" placeholder="Nhập ngôn ngữ, Enter để thêm">
+                </div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Nhóm máu</label>
+                <select class="form-select" id="bloodGroup">
+                    <option value="">Select</option>
+                    <option>A+</option><option>A-</option>
+                    <option>B+</option><option>B-</option>
+                    <option>O+</option><option>O-</option>
+                    <option>AB+</option><option>AB-</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Giới tính</label>
+                <select class="form-select" id="gender">
+                    <option value="">Select</option>
+                    <option>Male</option>
+                    <option>Female</option>
+                    <option>Other</option>
+                </select>
+            </div>
+            <div class="col-12">
+                <label class="form-label">Tiểu sử</label>
+                <textarea class="form-control" id="bio" rows="3" placeholder="About Doctor"></textarea>
+            </div>
+            <div class="col-12">
+                <div class="toggle-row">
+                    <input class="form-check-input toggle-switch" type="checkbox" id="featureOnWebsite" checked>
+                    <label for="featureOnWebsite">Feature On Website</label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── THÔNG TIN ĐỊA CHỈ ── -->
+    <div class="section-title">Thông tin địa chỉ</div>
+    <div class="form-body">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">Địa chỉ 1</label>
+                <input type="text" class="form-control" id="address1">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Địa chỉ 2</label>
+                <input type="text" class="form-control" id="address2">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Quốc gia</label>
+                <select class="form-select" id="country">
+                    <option value="">Select</option>
+                    <option>Vietnam</option>
+                    <option>USA</option>
+                    <option>UK</option>
+                    <option>Australia</option>
+                    <option>Japan</option>
+                    <option>Singapore</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Thành phố</label>
+                <select class="form-select" id="city">
+                    <option value="">Select</option>
+                    <option>Hồ Chí Minh</option>
+                    <option>Hà Nội</option>
+                    <option>Đà Nẵng</option>
+                    <option>Cần Thơ</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Huyện</label>
+                <select class="form-select" id="district">
+                    <option value="">Select</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Xã</label>
+                <input type="text" class="form-control" id="ward">
+            </div>
+        </div>
+    </div>
+
+    <!-- ── APPOINTMENT SCHEDULE ── -->
+    <div class="section-title">Appointment Schedule</div>
+    <div class="form-body">
+        <div class="day-tabs" id="dayTabs">
+            <button class="day-tab active" data-day="2">Thứ 2</button>
+            <button class="day-tab" data-day="3">Thứ 3</button>
+            <button class="day-tab" data-day="4">Thứ 4</button>
+            <button class="day-tab" data-day="5">Thứ 5</button>
+            <button class="day-tab" data-day="6">Thứ 6</button>
+            <button class="day-tab" data-day="7">Thứ 7</button>
+            <button class="day-tab" data-day="0">Chủ nhật</button>
+        </div>
+        <div id="scheduleRows">
+            <div class="schedule-row">
+                <select class="form-select"><option value="">Select</option><option>Morning</option><option>Afternoon</option><option>Evening</option></select>
+                <input type="time" class="form-control" value="03:05">
+                <input type="time" class="form-control">
+                <button class="btn-schedule-add"><i class="fas fa-plus"></i></button>
+            </div>
+            <div class="schedule-row">
+                <select class="form-select"><option value="">Select</option><option>Morning</option><option>Afternoon</option><option>Evening</option></select>
+                <input type="time" class="form-control" value="03:05">
+                <input type="time" class="form-control">
+                <button class="btn-schedule-remove"><i class="fas fa-trash"></i></button>
+            </div>
+        </div>
+        <button class="btn btn-dark btn-sm mt-2" style="border-radius:8px">Áp dụng</button>
+    </div>
+
+    <!-- ── THÔNG TIN LỊCH HẸN ── -->
+    <div class="section-title">Thông tin lịch hẹn</div>
+    <div class="form-body">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">Loại lịch hẹn</label>
+                <select class="form-select" id="appointmentType">
+                    <option>Online Consultation</option>
+                    <option>In-person</option>
+                    <option>Both</option>
+                </select>
+            </div>
+            <div class="col-md-6"></div>
+            <div class="col-md-6">
+                <label class="form-label">Chấp nhận đặt trước</label>
+                <div class="input-group">
+                    <input type="number" class="form-control" id="advanceBookingDays" min="0">
+                    <span class="input-group-text" style="font-size:13px">Days</span>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Thời lượng hẹn</label>
+                <div class="input-group">
+                    <input type="number" class="form-control" id="appointmentDuration" min="0">
+                    <span class="input-group-text" style="font-size:13px">Mins</span>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Phí tư vấn</label>
+                <div class="input-group">
+                    <span class="input-group-text">$</span>
+                    <input type="number" class="form-control" id="consultationFee" min="0">
+                </div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Số lượng đặt tối đa mỗi khung giờ</label>
+                <input type="number" class="form-control" id="maxAppointmentsPerSlot" min="1">
+            </div>
+            <div class="col-12">
+                <div class="toggle-row">
+                    <input class="form-check-input toggle-switch" type="checkbox" id="showOnBookingPage" checked>
+                    <label for="showOnBookingPage">Hiển thị trên trang đặt lịch</label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── THÔNG TIN HỌC VẤN ── -->
+    <div class="section-title">Thông tin học vấn</div>
+    <div class="form-body">
+        <div class="row g-2 mb-1" style="font-size:12px; color:#9ca3af; font-weight:600; padding:0 4px">
+            <div class="col">Bằng cấp</div>
+            <div class="col">Trường/Đại học</div>
+            <div class="col">Từ</div>
+            <div class="col">Đến</div>
+            <div style="width:40px"></div>
+        </div>
+        <div id="educationRows">
+            <div class="edu-row">
+                <input type="text" class="form-control" placeholder="Bằng cấp">
+                <input type="text" class="form-control" placeholder="Trường">
+                <input type="date" class="form-control">
+                <input type="date" class="form-control">
+                <button class="btn-remove-row"><i class="fas fa-trash"></i></button>
+            </div>
+        </div>
+        <button class="btn-add-row" onclick="addEduRow()"><i class="fas fa-plus-circle"></i></button>
+    </div>
+
+    <!-- ── GIẢI THƯỞNG ── -->
+    <div class="section-title">Giải thưởng &amp; Công nhận</div>
+    <div class="form-body">
+        <div class="row g-2 mb-1" style="font-size:12px; color:#9ca3af; font-weight:600; padding:0 4px">
+            <div class="col">Name</div>
+            <div class="col-4">Date</div>
+            <div style="width:40px"></div>
+        </div>
+        <div id="awardRows">
+            <div class="award-row">
+                <input type="text" class="form-control" placeholder="Tên giải thưởng">
+                <input type="date" class="form-control">
+                <button class="btn-add-row" onclick="addAwardRow()"><i class="fas fa-plus-circle"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── CHỨNG CHỈ ── -->
+    <div class="section-title">Chứng chỉ</div>
+    <div class="form-body">
+        <div class="row g-2 mb-1" style="font-size:12px; color:#9ca3af; font-weight:600; padding:0 4px">
+            <div class="col">Name</div>
+            <div class="col-4">Date</div>
+            <div style="width:40px"></div>
+        </div>
+        <div id="certRows">
+            <div class="award-row">
+                <input type="text" class="form-control" placeholder="Tên chứng chỉ">
+                <input type="date" class="form-control">
+                <button class="btn-add-row" onclick="addCertRow()"><i class="fas fa-plus-circle"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="form-footer">
+        <button class="btn-cancel" onclick="window.location.href='/doctors'">Hủy</button>
+        <button class="btn-submit" onclick="submitDoctor()">Thêm</button>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // ── TAG INPUT ──
+    const tags = [];
+    const tagContainer = document.getElementById('tagContainer');
+    const langInput = document.getElementById('langInput');
+
+    langInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && this.value.trim()) {
+            e.preventDefault();
+            addTag(this.value.trim());
+            this.value = '';
+        }
+    });
+
+    function addTag(text) {
+        if (tags.includes(text)) return;
+        tags.push(text);
+        const tag = document.createElement('div');
+        tag.className = 'tag';
+        tag.innerHTML = `${text} <span class="remove-tag" onclick="removeTag('${text}', this)">×</span>`;
+        tagContainer.insertBefore(tag, langInput);
+    }
+
+    function removeTag(text, el) {
+        tags.splice(tags.indexOf(text), 1);
+        el.parentElement.remove();
+    }
+
+    // ── DAY TABS ──
+    document.querySelectorAll('.day-tab').forEach(tab => {
+        tab.addEventListener('click', function() {
+            document.querySelectorAll('.day-tab').forEach(t => t.classList.remove('active'));
+            this.classList.add('active');
+        });
+    });
+
+    // ── ADD SCHEDULE ROW ──
+    document.querySelectorAll('.btn-schedule-add').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const row = document.createElement('div');
+            row.className = 'schedule-row';
+            row.innerHTML = `
+                <select class="form-select"><option value="">Select</option><option>Morning</option><option>Afternoon</option><option>Evening</option></select>
+                <input type="time" class="form-control" value="03:05">
+                <input type="time" class="form-control">
+                <button class="btn-schedule-remove" onclick="this.parentElement.remove()"><i class="fas fa-trash"></i></button>
+            `;
+            document.getElementById('scheduleRows').appendChild(row);
+        });
+    });
+
+    // ── EDUCATION ROWS ──
+    function addEduRow() {
+        const row = document.createElement('div');
+        row.className = 'edu-row';
+        row.innerHTML = `
+            <input type="text" class="form-control" placeholder="Bằng cấp">
+            <input type="text" class="form-control" placeholder="Trường">
+            <input type="date" class="form-control">
+            <input type="date" class="form-control">
+            <button class="btn-remove-row" onclick="this.parentElement.remove()"><i class="fas fa-trash"></i></button>
+        `;
+        document.getElementById('educationRows').appendChild(row);
+    }
+
+    // ── AWARD ROWS ──
+    function addAwardRow() {
+        const row = document.createElement('div');
+        row.className = 'award-row';
+        row.innerHTML = `
+            <input type="text" class="form-control" placeholder="Tên giải thưởng">
+            <input type="date" class="form-control">
+            <button class="btn-remove-row" onclick="this.parentElement.remove()"><i class="fas fa-trash"></i></button>
+        `;
+        document.getElementById('awardRows').appendChild(row);
+    }
+
+    // ── CERT ROWS ──
+    function addCertRow() {
+        const row = document.createElement('div');
+        row.className = 'award-row';
+        row.innerHTML = `
+            <input type="text" class="form-control" placeholder="Tên chứng chỉ">
+            <input type="date" class="form-control">
+            <button class="btn-remove-row" onclick="this.parentElement.remove()"><i class="fas fa-trash"></i></button>
+        `;
+        document.getElementById('certRows').appendChild(row);
+    }
+
+    // ── SUBMIT ──
+    function submitDoctor() {
+        const phone = document.getElementById('phone').value.trim();
+        if (!phone) { alert('Vui lòng nhập số điện thoại!'); return; }
+
+        // Gom education rows
+        const eduRows = [];
+        document.querySelectorAll('#educationRows .edu-row').forEach(row => {
+            const inputs = row.querySelectorAll('input');
+            eduRows.push({ degree: inputs[0].value, school: inputs[1].value, from: inputs[2].value, to: inputs[3].value });
+        });
+
+        // Gom award rows
+        const awardRows = [];
+        document.querySelectorAll('#awardRows .award-row').forEach(row => {
+            const inputs = row.querySelectorAll('input');
+            awardRows.push({ name: inputs[0].value, date: inputs[1].value });
+        });
+
+        // Gom cert rows
+        const certRows = [];
+        document.querySelectorAll('#certRows .award-row').forEach(row => {
+            const inputs = row.querySelectorAll('input');
+            certRows.push({ name: inputs[0].value, date: inputs[1].value });
+        });
+
+        const doctor = {
+            name:                  document.getElementById('name').value,
+            username:              document.getElementById('username').value,
+            phone:                 phone,
+            email:                 document.getElementById('email').value,
+            dob:                   document.getElementById('dob').value,
+            experienceYears:       document.getElementById('experienceYears').value,
+            department:            document.getElementById('department').value,
+            designation:           document.getElementById('designation').value,
+            licenseNumber:         document.getElementById('licenseNumber').value,
+            languages:             tags.join(', '),
+            bloodGroup:            document.getElementById('bloodGroup').value,
+            gender:                document.getElementById('gender').value,
+            bio:                   document.getElementById('bio').value,
+            featureOnWebsite:      document.getElementById('featureOnWebsite').checked,
+            address1:              document.getElementById('address1').value,
+            address2:              document.getElementById('address2').value,
+            country:               document.getElementById('country').value,
+            city:                  document.getElementById('city').value,
+            district:              document.getElementById('district').value,
+            ward:                  document.getElementById('ward').value,
+            appointmentType:       document.getElementById('appointmentType').value,
+            advanceBookingDays:    parseInt(document.getElementById('advanceBookingDays').value) || null,
+            appointmentDuration:   parseInt(document.getElementById('appointmentDuration').value) || null,
+            consultationFee:       parseFloat(document.getElementById('consultationFee').value) || null,
+            maxAppointmentsPerSlot:parseInt(document.getElementById('maxAppointmentsPerSlot').value) || null,
+            showOnBookingPage:     document.getElementById('showOnBookingPage').checked,
+            education:             JSON.stringify(eduRows),
+            awards:                JSON.stringify(awardRows),
+            certifications:        JSON.stringify(certRows)
+        };
+
+        fetch('/doctors', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(doctor)
+        })
+        .then(res => {
+            if (!res.ok) throw new Error('Lỗi server');
+            return res.json();
+        })
+        .then(() => {
+            alert('Thêm bác sĩ thành công!');
+            window.location.href = '/doctors';
+        })
+        .catch(() => alert('Không thể thêm bác sĩ!'));
+    }
+</script>
+</body>
+</html>

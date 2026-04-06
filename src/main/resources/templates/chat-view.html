@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat – Preclinic</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --sidebar-w: 220px;
+            --sidebar-bg: #0f172a;
+            --accent: #4a6e24;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --border: #e9edf3;
+            --text: #1a1a1a;
+            --muted: #6b7280;
+            --font: 'DM Sans', sans-serif;
+        }
+
+        body { font-family: var(--font); background: var(--bg); display: flex; min-height: 100vh; color: var(--text); font-size: 14px; }
+
+        /* ══ SIDEBAR ══ */
+        .sidebar { width: var(--sidebar-w); background: var(--sidebar-bg); position: fixed; top: 0; left: 0; height: 100vh; display: flex; flex-direction: column; z-index: 100; }
+        .sidebar-logo { padding: 18px 16px 14px; border-bottom: 1px solid rgba(255,255,255,0.07); display: flex; align-items: center; justify-content: space-between; }
+        .logo-wrap { display: flex; align-items: center; gap: 8px; }
+        .logo-icon { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #4a6e24, #7aad3a); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; font-weight: 800; }
+        .logo-text { font-size: 15px; font-weight: 700; color: #fff; }
+        .logo-text span { color: #7aad3a; }
+        .sidebar-clinic { margin: 12px 12px 0; background: rgba(255,255,255,0.06); border-radius: 10px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+        .clinic-av { width: 32px; height: 32px; border-radius: 8px; background: #6366f1; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+        .clinic-name { font-size: 12px; font-weight: 600; color: #e2e8f0; }
+        .clinic-loc { font-size: 11px; color: #64748b; }
+        .nav-label { font-size: 10px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.07em; padding: 14px 16px 4px; }
+        .nav-item { display: flex; align-items: center; gap: 9px; padding: 8px 16px; text-decoration: none; color: #94a3b8; font-size: 13px; font-weight: 500; border-left: 3px solid transparent; transition: all 0.15s; }
+        .nav-item:hover { color: #e2e8f0; background: rgba(255,255,255,0.04); }
+        .nav-item.active { color: #fff; background: rgba(74,110,36,0.18); border-left-color: #7aad3a; }
+        .nav-item i { width: 15px; text-align: center; font-size: 12px; flex-shrink: 0; }
+        .nav-arr { margin-left: auto; font-size: 10px; opacity: 0.4; }
+        .sidebar-footer { margin-top: auto; padding: 14px; border-top: 1px solid rgba(255,255,255,0.06); }
+        .sidebar-user { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 8px; }
+        .user-av { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #4a6e24, #7aad3a); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+        .user-name { font-size: 13px; font-weight: 600; color: #e2e8f0; }
+        .user-role { font-size: 11px; color: #64748b; }
+
+        /* ══ MAIN ══ */
+        .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+        /* TOPBAR */
+        .topbar { background: var(--card); border-bottom: 1px solid var(--border); padding: 0 24px; height: 52px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 50; }
+        .search-wrap { display: flex; align-items: center; gap: 8px; background: var(--bg); border: 1.5px solid var(--border); border-radius: 8px; padding: 7px 12px; width: 200px; }
+        .search-wrap input { border: none; background: none; outline: none; font-size: 13px; color: var(--text); font-family: var(--font); width: 100%; }
+        .search-wrap input::placeholder { color: #b0b7c3; }
+        .search-kbd { background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 4px; padding: 1px 6px; font-size: 11px; color: #94a3b8; }
+        .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+        .btn-ai { display: flex; align-items: center; gap: 6px; background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; border: none; border-radius: 8px; padding: 7px 14px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: var(--font); }
+        .topbar-icon-btn { width: 34px; height: 34px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--card); display: flex; align-items: center; justify-content: center; color: var(--muted); cursor: pointer; font-size: 14px; position: relative; }
+        .notif-dot { position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: #ef4444; border: 1.5px solid #fff; }
+        .topbar-avatar { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; cursor: pointer; }
+        .topbar-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+        /* ══ CONTENT ══ */
+        .content { padding: 20px 24px; flex: 1; display: flex; flex-direction: column; }
+        .page-title { font-size: 20px; font-weight: 700; margin-bottom: 16px; }
+
+        /* ══ CHAT LAYOUT ══ */
+        .chat-wrap { display: flex; gap: 0; background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; overflow: hidden; flex: 1; min-height: 0; height: calc(100vh - 160px); }
+
+        /* ── CONTACT LIST ── */
+        .contact-panel { width: 280px; flex-shrink: 0; border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+        .contact-header { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+        .contact-title { font-size: 15px; font-weight: 700; }
+        .contact-header-actions { display: flex; gap: 6px; }
+        .hdr-btn { width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--border); background: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--muted); cursor: pointer; }
+        .hdr-btn:hover { background: #f1f5f9; }
+
+        .contact-list { flex: 1; overflow-y: auto; }
+        .contact-item { display: flex; align-items: center; gap: 11px; padding: 12px 16px; cursor: pointer; transition: background 0.12s; border-bottom: 1px solid #f8fafc; position: relative; }
+        .contact-item:hover { background: #f8fafc; }
+        .contact-item.active { background: #f0fdf4; }
+        .contact-av { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+        .contact-av-placeholder { width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #fff; }
+        .contact-info { flex: 1; min-width: 0; }
+        .contact-name { font-size: 13.5px; font-weight: 600; color: var(--text); }
+        .contact-preview { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+        .contact-preview.typing { color: #10b981; font-style: italic; }
+        .contact-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+        .contact-time { font-size: 11px; color: var(--muted); white-space: nowrap; }
+        .contact-badge { width: 18px; height: 18px; border-radius: 50%; background: #3b82f6; color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+        .contact-tick { font-size: 11px; }
+        .contact-tick.read  { color: #3b82f6; }
+        .contact-tick.sent  { color: #94a3b8; }
+
+        /* ── CHAT PANEL ── */
+        .chat-panel { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+        /* Chat header */
+        .chat-header { padding: 12px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+        .chat-header-av { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+        .chat-header-av-placeholder { width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #fff; }
+        .chat-header-name { font-size: 14px; font-weight: 700; }
+        .chat-header-status { font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+        /* Messages */
+        .messages-wrap { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+
+        .msg-group { display: flex; flex-direction: column; gap: 4px; }
+
+        /* Received */
+        .msg-received { display: flex; align-items: flex-end; gap: 8px; }
+        .msg-av { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex-shrink: 0; align-self: flex-start; margin-top: 2px; }
+        .msg-av-placeholder { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; }
+        .msg-content-wrap { max-width: 60%; }
+        .msg-sender-name { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+        .msg-time-label { font-size: 11px; color: var(--muted); margin-left: 8px; }
+        .msg-bubble { background: #f1f5f9; border-radius: 4px 14px 14px 14px; padding: 10px 14px; font-size: 13.5px; color: var(--text); line-height: 1.5; }
+
+        /* Sent */
+        .msg-sent { display: flex; align-items: flex-end; justify-content: flex-end; gap: 8px; }
+        .msg-sent .msg-content-wrap { max-width: 60%; }
+        .msg-sent .msg-sender-name { text-align: right; }
+        .msg-sent .msg-bubble { background: #1a1a2e; color: #fff; border-radius: 14px 4px 14px 14px; }
+        .msg-sent .msg-time-label { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 4px; justify-content: flex-end; margin-top: 3px; }
+        .msg-sent .msg-time-label i { color: #3b82f6; font-size: 10px; }
+
+        /* Date separator */
+        .date-sep { text-align: center; margin: 8px 0; }
+        .date-sep span { background: #e2e8f0; color: var(--muted); font-size: 11.5px; font-weight: 600; padding: 4px 14px; border-radius: 20px; }
+
+        /* Audio message */
+        .audio-bubble { background: #1a1a2e; border-radius: 14px 4px 14px 14px; padding: 10px 14px; display: flex; align-items: center; gap: 10px; min-width: 200px; }
+        .audio-play { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #6366f1, #8b5cf6); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+        .audio-play i { color: #fff; font-size: 10px; margin-left: 2px; }
+        .audio-wave { flex: 1; display: flex; align-items: center; gap: 2px; height: 24px; }
+        .audio-wave span { display: inline-block; width: 3px; border-radius: 2px; background: rgba(255,255,255,0.5); }
+        .audio-wave span.active { background: #fff; }
+        .audio-duration { font-size: 12px; color: rgba(255,255,255,0.7); flex-shrink: 0; }
+
+        /* ── INPUT ── */
+        .chat-input-wrap { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+        .input-action-btn { width: 34px; height: 34px; border-radius: 50%; border: none; background: none; display: flex; align-items: center; justify-content: center; font-size: 15px; color: var(--muted); cursor: pointer; transition: color 0.15s; flex-shrink: 0; }
+        .input-action-btn:hover { color: var(--text); }
+        .input-action-btn.dots { background: #f1f5f9; border-radius: 50%; }
+        .chat-input { flex: 1; border: none; outline: none; font-size: 13.5px; font-family: var(--font); color: var(--text); background: none; }
+        .chat-input::placeholder { color: #b0b7c3; }
+        .btn-send { width: 36px; height: 36px; border-radius: 10px; background: #1a1a2e; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: background 0.15s; }
+        .btn-send:hover { background: #2d2d5e; }
+        .btn-send i { color: #fff; font-size: 13px; }
+
+        /* Footer */
+        .footer { text-align: center; padding: 12px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); background: var(--card); }
+        .footer a { color: var(--accent); text-decoration: none; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+        /* Avatar colors */
+        .av-indigo  { background: #6366f1; }
+        .av-yellow  { background: #f59e0b; }
+        .av-teal    { background: #14b8a6; }
+        .av-pink    { background: #ec4899; }
+        .av-blue    { background: #3b82f6; }
+        .av-orange  { background: #f97316; }
+        .av-green   { background: #10b981; }
+        .av-purple  { background: #8b5cf6; }
+        .av-red     { background: #ef4444; }
+        .av-dark    { background: #374151; }
+    </style>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══ -->
+<aside class="sidebar">
+    <div class="sidebar-logo">
+        <div class="logo-wrap">
+            <div class="logo-icon">+</div>
+            <div class="logo-text">Pre<span>clinic</span></div>
+        </div>
+    </div>
+    <div class="sidebar-clinic">
+        <div class="clinic-av">TC</div>
+        <div>
+            <div class="clinic-name">Trustcare Clinic</div>
+            <div class="clinic-loc">Las Vegas</div>
+        </div>
+    </div>
+    <nav style="padding: 8px 0; flex: 1;">
+        <div class="nav-label">Main Menu</div>
+        <a href="/patient-dashboard" class="nav-item"><i class="fas fa-th-large"></i> Tổng quan <i class="fas fa-chevron-right nav-arr"></i></a>
+        <a href="/book-appointment" class="nav-item"><i class="fas fa-calendar-plus"></i> Thêm lịch khám <i class="fas fa-chevron-right nav-arr"></i></a>
+        <a href="/patient-detail" class="nav-item"><i class="fas fa-user"></i> Thông tin cá nhân <i class="fas fa-chevron-right nav-arr"></i></a>
+        <a href="/my-follow-ups" class="nav-item"><i class="fas fa-calendar-alt"></i> Lịch tái khám <i class="fas fa-chevron-right nav-arr"></i></a>
+        <a href="#" class="nav-item"><i class="fas fa-bell"></i> Thông báo <i class="fas fa-chevron-right nav-arr"></i></a>
+        <a href="/patient/medical-records" class="nav-item"><i class="fas fa-file-medical"></i> Kết quả khám <i class="fas fa-chevron-right nav-arr"></i></a>
+        <a href="/chat" class="nav-item active"><i class="fas fa-comment-medical"></i> Nhắn tin bác sĩ <i class="fas fa-chevron-right nav-arr"></i></a>
+        <a href="#" class="nav-item"><i class="fas fa-question-circle"></i> Hỗ trợ <i class="fas fa-chevron-right nav-arr"></i></a>
+    </nav>
+    <div class="sidebar-footer">
+        <div class="sidebar-user">
+            <div class="user-av">P</div>
+            <div>
+                <div class="user-name">Bệnh nhân</div>
+                <div class="user-role">Patient</div>
+            </div>
+        </div>
+    </div>
+</aside>
+
+<!-- ══ MAIN ══ -->
+<div class="main">
+    <!-- TOPBAR -->
+    <div class="topbar">
+        <div class="search-wrap">
+            <i class="fas fa-search" style="color:#b0b7c3;font-size:12px;"></i>
+            <input type="text" placeholder="Search">
+            <span class="search-kbd">⌘</span>
+        </div>
+        <div class="topbar-right">
+            <button class="btn-ai"><i class="fas fa-robot"></i> AI Assistance ✦</button>
+            <div class="topbar-icon-btn"><i class="fas fa-calendar-alt"></i></div>
+            <div class="topbar-icon-btn"><i class="fas fa-cog"></i></div>
+            <div class="topbar-icon-btn" style="position:relative;">
+                <i class="fas fa-bell"></i>
+                <span class="notif-dot"></span>
+            </div>
+            <div class="topbar-avatar">
+                <div style="width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#4a6e24,#7aad3a);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;">P</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="content">
+        <div class="page-title">Chat</div>
+
+        <div class="chat-wrap">
+
+            <!-- ── CONTACT LIST ── -->
+            <div class="contact-panel">
+                <div class="contact-header">
+                    <div class="contact-title">Chat</div>
+                    <div class="contact-header-actions">
+                        <div class="hdr-btn"><i class="fas fa-search"></i></div>
+                        <div class="hdr-btn"><i class="fas fa-ellipsis-v"></i></div>
+                    </div>
+                </div>
+                <div class="contact-list" id="contactList">
+
+                    <div class="contact-item active" onclick="openChat(this, 'Mark Villiams', 'MV', 'av-dark', 'Last Seen at 07:15 PM')" data-id="1">
+                        <div class="contact-av-placeholder av-dark">MV</div>
+                        <div class="contact-info">
+                            <div class="contact-name">Mark Villiams</div>
+                            <div class="contact-preview">Have you called them?</div>
+                        </div>
+                        <div class="contact-meta">
+                            <div class="contact-time">Just Now</div>
+                            <i class="fas fa-check-double contact-tick read"></i>
+                        </div>
+                    </div>
+
+                    <div class="contact-item" onclick="openChat(this, 'Andrew Simmons', 'AS', 'av-yellow', 'Online')" data-id="2">
+                        <div class="contact-av-placeholder av-yellow">AS</div>
+                        <div class="contact-info">
+                            <div class="contact-name">Andrew Simmons</div>
+                            <div class="contact-preview">Have you called them?</div>
+                        </div>
+                        <div class="contact-meta">
+                            <div class="contact-time">Just Now</div>
+                            <div class="contact-badge">2</div>
+                        </div>
+                    </div>
+
+                    <div class="contact-item" onclick="openChat(this, 'David Steiger', 'DS', 'av-teal', 'Online')" data-id="3">
+                        <div class="contact-av-placeholder av-teal">DS</div>
+                        <div class="contact-info">
+                            <div class="contact-name">David Steiger</div>
+                            <div class="contact-preview typing">Typing...</div>
+                        </div>
+                        <div class="contact-meta">
+                            <div class="contact-time">11:49 AM</div>
+                            <i class="fas fa-check contact-tick sent"></i>
+                        </div>
+                    </div>
+
+                    <div class="contact-item" onclick="openChat(this, 'Leena Luch', 'LL', 'av-pink', 'Last Seen 10 mins ago')" data-id="4">
+                        <div class="contact-av-placeholder av-pink">LL</div>
+                        <div class="contact-info">
+                            <div class="contact-name">Leena Luch</div>
+                            <div class="contact-preview">🎥 Video</div>
+                        </div>
+                        <div class="contact-meta">
+                            <div class="contact-time">10 mins ago</div>
+                            <i class="fas fa-check contact-tick sent"></i>
+                        </div>
+                    </div>
+
+                    <div class="contact-item" onclick="openChat(this, 'Walter Hartmann', 'WH', 'av-blue', 'Yesterday')" data-id="5">
+                        <div class="contact-av-placeholder av-blue">WH</div>
+                        <div class="contact-info">
+                            <div class="contact-name">Walter Hartmann</div>
+                            <div class="contact-preview">Do you know which...</div>
+                        </div>
+                        <div class="contact-meta">
+                            <div class="contact-time">Yesterday</div>
+                            <i class="fas fa-check contact-tick sent"></i>
+                        </div>
+                    </div>
+
+                    <div class="contact-item" onclick="openChat(this, 'Andrea Jermaine', 'AJ', 'av-orange', 'Wednesday')" data-id="6">
+                        <div class="contact-av-placeholder av-orange">AJ</div>
+                        <div class="contact-info">
+                            <div class="contact-name">Andrea Jermaine</div>
+                            <div class="contact-preview">🎵 Audio</div>
+                        </div>
+                        <div class="contact-meta">
+                            <div class="contact-time">Wednesday</div>
+                            <i class="fas fa-check-double contact-tick read"></i>
+                        </div>
+                    </div>
+
+                    <div class="contact-item" onclick="openChat(this, 'Lan Adams', 'LA', 'av-green', '1 week ago')" data-id="7">
+                        <div class="contact-av-placeholder av-green">LA</div>
+                        <div class="contact-info">
+                            <div class="contact-name">Lan Adams</div>
+                            <div class="contact-preview">Thank You</div>
+                        </div>
+                        <div class="contact-meta">
+                            <div class="contact-time">1 week ago</div>
+                            <div class="contact-badge">2</div>
+                        </div>
+                    </div>
+
+                    <div class="contact-item" onclick="openChat(this, 'Ann Crump', 'AC', 'av-purple', 'Wednesday')" data-id="8">
+                        <div class="contact-av-placeholder av-purple">AC</div>
+                        <div class="contact-info">
+                            <div class="contact-name">Ann Crump</div>
+                            <div class="contact-preview">📷 Photo</div>
+                        </div>
+                        <div class="contact-meta">
+                            <div class="contact-time">Wednesday</div>
+                            <i class="fas fa-check contact-tick sent"></i>
+                        </div>
+                    </div>
+
+                    <div class="contact-item" onclick="openChat(this, 'Julie Black', 'JB', 'av-red', 'Friday')" data-id="9">
+                        <div class="contact-av-placeholder av-red">JB</div>
+                        <div class="contact-info">
+                            <div class="contact-name">Julie Black</div>
+                            <div class="contact-preview">Thank You</div>
+                        </div>
+                        <div class="contact-meta">
+                            <div class="contact-time">Friday</div>
+                            <i class="fas fa-check-double contact-tick read"></i>
+                        </div>
+                    </div>
+
+                    <div class="contact-item" onclick="openChat(this, 'Jean Walker', 'JW', 'av-indigo', '1 week ago')" data-id="10">
+                        <div class="contact-av-placeholder av-indigo">JW</div>
+                        <div class="contact-info">
+                            <div class="contact-name">Jean Walker</div>
+                            <div class="contact-preview">Excellent work!</div>
+                        </div>
+                        <div class="contact-meta">
+                            <div class="contact-time">1 week ago</div>
+                            <div class="contact-badge">2</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ── CHAT PANEL ── -->
+            <div class="chat-panel" id="chatPanel">
+
+                <!-- Chat Header -->
+                <div class="chat-header" id="chatHeader">
+                    <div class="chat-header-av-placeholder av-dark" style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;background:#374151;">MV</div>
+                    <div>
+                        <div class="chat-header-name" id="headerName">Mark Villiams</div>
+                        <div class="chat-header-status" id="headerStatus">Last Seen at 07:15 PM</div>
+                    </div>
+                </div>
+
+                <!-- Messages -->
+                <div class="messages-wrap" id="messagesWrap">
+
+                    <!-- Received -->
+                    <div class="msg-group">
+                        <div class="msg-received">
+                            <div class="contact-av-placeholder av-dark msg-av-placeholder" style="width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;background:#374151;flex-shrink:0;align-self:flex-start;margin-top:2px;">MV</div>
+                            <div class="msg-content-wrap">
+                                <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+                                    <span class="msg-sender-name">Mark Villiams</span>
+                                    <span class="msg-time-label">8:16 PM</span>
+                                </div>
+                                <div class="msg-bubble">
+                                    Hello @Dr. Horace Keene<br><br>
+                                    Doctor, I've been feeling unwell. My blood pressure has been high for the past few days. Should I be worried?
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Date separator -->
+                    <div class="date-sep"><span>Today, March 28</span></div>
+
+                    <!-- Sent -->
+                    <div class="msg-group">
+                        <div class="msg-sent">
+                            <div class="msg-content-wrap">
+                                <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;justify-content:flex-end;">
+                                    <span class="msg-time-label"><i class="fas fa-check-double"></i> 8:16 PM</span>
+                                    <span class="msg-sender-name">Horace Keene</span>
+                                </div>
+                                <div class="msg-bubble">
+                                    Can you share your recent readings? Also, have you experienced dizziness, headaches, or chest discomfort?
+                                </div>
+                            </div>
+                            <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#4a6e24,#7aad3a);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0;align-self:flex-start;margin-top:24px;">HK</div>
+                        </div>
+                    </div>
+
+                    <!-- Received -->
+                    <div class="msg-group">
+                        <div class="msg-received">
+                            <div class="contact-av-placeholder av-dark msg-av-placeholder" style="width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;background:#374151;flex-shrink:0;align-self:flex-start;margin-top:2px;">MV</div>
+                            <div class="msg-content-wrap">
+                                <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+                                    <span class="msg-sender-name">Mark Villiams</span>
+                                    <span class="msg-time-label">8:16 PM</span>
+                                </div>
+                                <div class="msg-bubble">
+                                    My readings were 140/90 and 145/92. No headaches, but I feel fatigued.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sent audio -->
+                    <div class="msg-group">
+                        <div class="msg-sent">
+                            <div class="msg-content-wrap">
+                                <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;justify-content:flex-end;">
+                                    <span class="msg-time-label"><i class="fas fa-check-double"></i> 8:16 PM</span>
+                                    <span class="msg-sender-name">Horace Keene</span>
+                                </div>
+                                <div class="audio-bubble">
+                                    <div class="audio-play" onclick="toggleAudio(this)">
+                                        <i class="fas fa-play" id="playIcon"></i>
+                                    </div>
+                                    <div class="audio-wave" id="audioWave">
+                                        <span style="height:4px"></span><span style="height:10px" class="active"></span>
+                                        <span style="height:16px" class="active"></span><span style="height:20px" class="active"></span>
+                                        <span style="height:14px" class="active"></span><span style="height:18px" class="active"></span>
+                                        <span style="height:22px" class="active"></span><span style="height:16px" class="active"></span>
+                                        <span style="height:10px" class="active"></span><span style="height:6px"></span>
+                                        <span style="height:12px"></span><span style="height:8px"></span>
+                                        <span style="height:4px"></span><span style="height:6px"></span>
+                                        <span style="height:10px"></span>
+                                    </div>
+                                    <div class="audio-duration">0:05</div>
+                                </div>
+                            </div>
+                            <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#4a6e24,#7aad3a);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0;align-self:flex-start;margin-top:24px;">HK</div>
+                        </div>
+                    </div>
+
+                    <!-- Received -->
+                    <div class="msg-group">
+                        <div class="msg-received">
+                            <div class="contact-av-placeholder av-dark" style="width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;background:#374151;flex-shrink:0;align-self:flex-start;margin-top:2px;">MV</div>
+                            <div class="msg-content-wrap">
+                                <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+                                    <span class="msg-sender-name">Mark Villiams</span>
+                                    <span class="msg-time-label">8:16 PM</span>
+                                </div>
+                                <div class="msg-bubble">
+                                    Okay, I'll track my readings. If it stays high, should I schedule a visit?
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div><!-- /messages-wrap -->
+
+                <!-- Input -->
+                <div class="chat-input-wrap">
+                    <button class="input-action-btn dots"><i class="fas fa-ellipsis-h"></i></button>
+                    <button class="input-action-btn"><i class="far fa-smile"></i></button>
+                    <button class="input-action-btn"><i class="fas fa-microphone"></i></button>
+                    <input type="text" class="chat-input" id="chatInput" placeholder="Type your message here..." onkeydown="handleEnter(event)">
+                    <button class="btn-send" onclick="sendMessage()">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+
+            </div><!-- /chat-panel -->
+
+        </div><!-- /chat-wrap -->
+
+    </div>
+
+    <div class="footer">2025 © <a href="#">Preclinic</a>, All Rights Reserved</div>
+</div>
+
+<script>
+    // ── Mở chat khi click contact ──
+    function openChat(el, name, initials, colorClass, status) {
+        // Active state
+        document.querySelectorAll('.contact-item').forEach(i => i.classList.remove('active'));
+        el.classList.add('active');
+
+        // Xoá badge nếu có
+        const badge = el.querySelector('.contact-badge');
+        if (badge) badge.remove();
+
+        // Cập nhật header
+        document.getElementById('headerName').textContent = name;
+        document.getElementById('headerStatus').textContent = status;
+
+        const headerAv = document.getElementById('chatHeader').querySelector('div');
+        headerAv.textContent = initials;
+        headerAv.className = colorClass;
+        headerAv.style.cssText = `width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;`;
+
+        // Load messages cho contact này (demo: chỉ thay header)
+        scrollToBottom();
+    }
+
+    // ── Gửi tin nhắn ──
+    function sendMessage() {
+        const input = document.getElementById('chatInput');
+        const text = input.value.trim();
+        if (!text) return;
+
+        const wrap = document.getElementById('messagesWrap');
+        const now = new Date();
+        const time = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0') + ' ' +
+                     (now.getHours() >= 12 ? 'PM' : 'AM');
+
+        const msgHtml = `
+            <div class="msg-group">
+                <div class="msg-sent">
+                    <div class="msg-content-wrap">
+                        <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;justify-content:flex-end;">
+                            <span class="msg-time-label"><i class="fas fa-check-double"></i> ${time}</span>
+                            <span class="msg-sender-name">Horace Keene</span>
+                        </div>
+                        <div class="msg-bubble">${escHtml(text)}</div>
+                    </div>
+                    <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#4a6e24,#7aad3a);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0;align-self:flex-start;margin-top:24px;">HK</div>
+                </div>
+            </div>`;
+
+        wrap.insertAdjacentHTML('beforeend', msgHtml);
+        input.value = '';
+        scrollToBottom();
+
+        // Auto reply sau 1.2s (demo)
+        setTimeout(() => autoReply(wrap), 1200);
+    }
+
+    function autoReply(wrap) {
+        const replies = [
+            'Cảm ơn bạn đã chia sẻ thông tin!',
+            'Tôi sẽ xem xét và phản hồi sớm nhất có thể.',
+            'Bạn có thể mô tả thêm về triệu chứng không?',
+            'Hãy uống đủ nước và nghỉ ngơi đầy đủ nhé.',
+        ];
+        const text = replies[Math.floor(Math.random() * replies.length)];
+        const now = new Date();
+        const time = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0') + ' ' +
+                     (now.getHours() >= 12 ? 'PM' : 'AM');
+
+        const headerName = document.getElementById('headerName').textContent;
+        const initials = headerName.split(' ').map(w => w[0]).join('').substring(0,2).toUpperCase();
+        const colorEl = document.getElementById('chatHeader').querySelector('div');
+        const bg = window.getComputedStyle(colorEl).backgroundColor;
+
+        const msgHtml = `
+            <div class="msg-group">
+                <div class="msg-received">
+                    <div style="width:32px;height:32px;border-radius:50%;background:${bg};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0;align-self:flex-start;margin-top:2px;">${initials}</div>
+                    <div class="msg-content-wrap">
+                        <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+                            <span class="msg-sender-name">${escHtml(headerName)}</span>
+                            <span class="msg-time-label">${time}</span>
+                        </div>
+                        <div class="msg-bubble">${escHtml(text)}</div>
+                    </div>
+                </div>
+            </div>`;
+        wrap.insertAdjacentHTML('beforeend', msgHtml);
+        scrollToBottom();
+    }
+
+    function handleEnter(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+        }
+    }
+
+    function scrollToBottom() {
+        const wrap = document.getElementById('messagesWrap');
+        wrap.scrollTop = wrap.scrollHeight;
+    }
+
+    function escHtml(str) {
+        return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    // ── Audio play toggle ──
+    function toggleAudio(btn) {
+        const icon = btn.querySelector('i');
+        if (icon.classList.contains('fa-play')) {
+            icon.classList.replace('fa-play', 'fa-pause');
+            setTimeout(() => icon.classList.replace('fa-pause', 'fa-play'), 5000);
+        } else {
+            icon.classList.replace('fa-pause', 'fa-play');
+        }
+    }
+
+    // Scroll to bottom on load
+    scrollToBottom();
+</script>
+</body>
+</html>

@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Ghi chú / Kết quả khám</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+    <style>
+        :root {
+            --sidebar-bg: #0f172a;
+            --sidebar-w: 240px;
+            --accent: #6366f1;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --muted: #64748b;
+            --font: 'Plus Jakarta Sans', sans-serif;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: var(--font); background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+        /* ══ SIDEBAR ══ */
+        .sidebar { width: var(--sidebar-w); background: var(--sidebar-bg); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 100; }
+        .sidebar-logo { padding: 20px 20px 16px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.07); }
+        .logo-icon { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #6366f1, #22d3ee); display: flex; align-items: center; justify-content: center; font-size: 16px; color: #fff; flex-shrink: 0; }
+        .logo-text { font-size: 16px; font-weight: 800; color: #fff; }
+        .logo-text span { color: #22d3ee; }
+        .sidebar-clinic { margin: 14px 14px 0; background: rgba(255,255,255,0.06); border-radius: 10px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+        .clinic-avatar { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #6366f1, #818cf8); display: flex; align-items: center; justify-content: center; font-size: 13px; color: #fff; font-weight: 700; flex-shrink: 0; }
+        .clinic-name { font-size: 12.5px; font-weight: 600; color: #e2e8f0; }
+        .clinic-loc { font-size: 11px; color: #64748b; }
+        .sidebar-nav { padding: 16px 0; flex: 1; overflow-y: auto; }
+        .nav-label { font-size: 10px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.08em; padding: 6px 20px 4px; }
+        .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 20px; text-decoration: none; color: #94a3b8; font-size: 13px; font-weight: 500; border-left: 3px solid transparent; transition: all 0.18s; }
+        .nav-item:hover { color: #e2e8f0; background: rgba(255,255,255,0.04); }
+        .nav-item.active { color: #fff; background: rgba(99,102,241,0.15); border-left-color: var(--accent); }
+        .nav-item i { width: 16px; text-align: center; font-size: 13px; flex-shrink: 0; }
+        .nav-badge { margin-left: auto; background: var(--danger); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 10px; }
+        .nav-badge.yellow { background: var(--warning); }
+        .sidebar-footer { padding: 14px; border-top: 1px solid rgba(255,255,255,0.06); }
+        .sidebar-user { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-radius: 10px; }
+        .user-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #10b981, #059669); display: flex; align-items: center; justify-content: center; font-size: 13px; color: #fff; font-weight: 700; flex-shrink: 0; }
+        .user-name { font-size: 13px; font-weight: 600; color: #e2e8f0; }
+        .user-role { font-size: 11px; color: #64748b; }
+
+        /* ══ MAIN ══ */
+        .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; }
+
+        /* TOPBAR */
+        .topbar { background: var(--card); border-bottom: 1px solid var(--border); padding: 0 28px; height: 60px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 50; }
+        .topbar-icon { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(135deg, #6366f1, #8b5cf6); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; }
+        .topbar-title { font-size: 16px; font-weight: 800; color: var(--text); }
+        .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+        .topbar-avatar { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), #818cf8); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 14px; }
+
+        /* ══ CONTENT ══ */
+        .content { padding: 24px 28px; flex: 1; }
+
+        /* STATS */
+        .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
+        .stat-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 16px 20px; display: flex; align-items: center; gap: 14px; }
+        .stat-icon { width: 42px; height: 42px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+        .stat-icon.purple { background: #eef2ff; color: var(--accent); }
+        .stat-icon.green  { background: #d1fae5; color: var(--success); }
+        .stat-icon.yellow { background: #fef3c7; color: var(--warning); }
+        .stat-icon.red    { background: #fee2e2; color: var(--danger); }
+        .stat-num { font-size: 22px; font-weight: 800; color: var(--text); line-height: 1; }
+        .stat-lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+        /* FILTER BAR */
+        .filter-bar { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 14px 20px; margin-bottom: 18px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .search-box { flex: 1; min-width: 220px; position: relative; }
+        .search-box i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 13px; }
+        .search-box input { width: 100%; border: 1.5px solid var(--border); border-radius: 9px; padding: 9px 12px 9px 36px; font-size: 13px; font-family: var(--font); background: var(--bg); color: var(--text); outline: none; transition: border-color 0.15s; }
+        .search-box input:focus { border-color: var(--accent); background: #fff; }
+        .filter-select { border: 1.5px solid var(--border); border-radius: 9px; padding: 9px 14px; font-size: 13px; font-family: var(--font); background: var(--bg); color: var(--text); outline: none; cursor: pointer; }
+        .filter-select:focus { border-color: var(--accent); }
+
+        /* TABLE */
+        .table-wrap { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; overflow: hidden; }
+        .table-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+        .table-title { font-size: 14px; font-weight: 800; }
+        .table-count { font-size: 12px; color: var(--muted); background: var(--bg); border: 1.5px solid var(--border); border-radius: 20px; padding: 3px 12px; }
+
+        table { width: 100%; border-collapse: collapse; }
+        thead th { background: #f8fafc; padding: 11px 16px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; text-align: left; border-bottom: 1.5px solid var(--border); white-space: nowrap; }
+        tbody tr { border-bottom: 1px solid #f1f5f9; transition: background 0.12s; cursor: pointer; }
+        tbody tr:last-child { border-bottom: none; }
+        tbody tr:hover { background: #f8fafc; }
+        td { padding: 13px 16px; font-size: 13px; vertical-align: middle; }
+
+        /* Patient cell */
+        .pt-cell { display: flex; align-items: center; gap: 10px; }
+        .pt-avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #6366f1, #8b5cf6); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0; }
+        .pt-name { font-weight: 700; color: var(--text); font-size: 13px; }
+        .pt-id { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+        /* Doctor cell */
+        .doc-name { font-weight: 600; color: var(--text); }
+        .doc-dept { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+        /* Severity badge */
+        .severity-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+        .sev-light  { background: #d1fae5; color: #059669; }
+        .sev-medium { background: #fef3c7; color: #d97706; }
+        .sev-heavy  { background: #fee2e2; color: #dc2626; }
+        .sev-unknown{ background: #f1f5f9; color: #64748b; }
+
+        /* Follow-up badge */
+        .fu-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+        .fu-yes { background: #eef2ff; color: var(--accent); }
+        .fu-no  { background: #f1f5f9; color: var(--muted); }
+
+        /* Diagnosis text */
+        .diag-text { font-weight: 600; color: var(--text); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        /* Date */
+        .date-cell { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+
+        /* Action btn */
+        .btn-detail { background: #eef2ff; color: var(--accent); border: none; border-radius: 8px; padding: 6px 14px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: var(--font); transition: background 0.15s; white-space: nowrap; }
+        .btn-detail:hover { background: #e0e7ff; }
+
+        /* EMPTY */
+        .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+        .empty-state i { font-size: 40px; margin-bottom: 14px; display: block; color: #cbd5e1; }
+        .empty-state p { font-size: 14px; font-weight: 600; }
+        .empty-state small { font-size: 12px; color: #94a3b8; }
+
+        /* ══ MODAL ══ */
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 200; align-items: center; justify-content: center; }
+        .modal-overlay.open { display: flex; }
+        .modal-box { background: #fff; border-radius: 18px; width: 780px; max-width: 96vw; max-height: 88vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+        .modal-top { padding: 20px 24px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: #fff; z-index: 10; border-radius: 18px 18px 0 0; }
+        .modal-title { font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+        .modal-close { background: #f1f5f9; border: none; border-radius: 8px; width: 32px; height: 32px; cursor: pointer; font-size: 16px; color: var(--muted); transition: background 0.15s; }
+        .modal-close:hover { background: #e2e8f0; color: var(--text); }
+        .modal-body { padding: 24px; }
+
+        /* Modal sections */
+        .modal-section { margin-bottom: 22px; }
+        .modal-section:last-child { margin-bottom: 0; }
+        .section-title { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 12px; display: flex; align-items: center; gap: 7px; }
+        .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .info-item { background: var(--bg); border-radius: 10px; padding: 12px 14px; }
+        .info-item.full { grid-column: 1 / -1; }
+        .info-key { font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+        .info-val { font-size: 13.5px; font-weight: 700; color: var(--text); }
+        .info-val.muted { font-weight: 500; color: var(--muted); font-style: italic; }
+
+        /* Symptoms chips in modal */
+        .chip-list { display: flex; flex-wrap: wrap; gap: 7px; }
+        .chip { background: #eef2ff; color: var(--accent); border-radius: 20px; padding: 4px 13px; font-size: 12px; font-weight: 600; }
+
+        /* Medicines table in modal */
+        .rx-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .rx-table th { background: #f8fafc; padding: 9px 12px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; border-bottom: 1.5px solid var(--border); text-align: left; }
+        .rx-table td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; }
+        .rx-table tr:last-child td { border-bottom: none; }
+        .rx-table tr:hover td { background: #f8fafc; }
+
+        /* Toast */
+        #toastWrap { position: fixed; bottom: 24px; right: 24px; z-index: 999; display: flex; flex-direction: column; gap: 8px; }
+        .toast { padding: 12px 20px; border-radius: 10px; font-size: 13px; font-weight: 600; color: #fff; background: #1e293b; box-shadow: 0 4px 16px rgba(0,0,0,0.18); animation: slideIn 0.25s ease; }
+        .toast.success { background: #059669; }
+        .toast.error   { background: #dc2626; }
+        @keyframes slideIn { from { opacity:0; transform: translateY(12px); } to { opacity:1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══ -->
+<aside class="sidebar">
+    <div class="sidebar-logo">
+        <div class="logo-icon"><i class="fas fa-plus"></i></div>
+        <div class="logo-text">Pre<span>clinic</span></div>
+    </div>
+    <div class="sidebar-clinic">
+        <div class="clinic-avatar">TC</div>
+        <div>
+            <div class="clinic-name">Trustcare Clinic</div>
+            <div class="clinic-loc">Las Vegas</div>
+        </div>
+    </div>
+    <nav class="sidebar-nav">
+        <div class="nav-label">MAIN MENU</div>
+        <a href="/doctor-dashboard" class="nav-item"><i class="fas fa-th-large"></i> Tổng quan</a>
+        <a href="/today-appointments" class="nav-item"><i class="fas fa-calendar-check"></i> Lịch khám hôm nay</a>
+        <a href="/follow-up" class="nav-item"><i class="fas fa-history"></i> Lịch tái khám</a>
+        <a href="/appointments" class="nav-item"><i class="fas fa-bell"></i> Yêu cầu xác nhận</a>
+        <a href="/medical-records" class="nav-item active"><i class="fas fa-file-medical"></i> Ghi chú / kết quả khám</a>
+        <a href="/prescriptions" class="nav-item"><i class="fas fa-pills"></i> Quản lý kê thuốc</a>
+        <a href="#" class="nav-item"><i class="fas fa-question-circle"></i> Hỗ trợ</a>
+    </nav>
+    <div class="sidebar-footer">
+        <div class="sidebar-user">
+            <div class="user-avatar">BS</div>
+            <div>
+                <div class="user-name">Bác sĩ</div>
+                <div class="user-role">Doctor</div>
+            </div>
+        </div>
+    </div>
+</aside>
+
+<!-- ══ MAIN ══ -->
+<div class="main">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+        <div class="topbar-icon"><i class="fas fa-file-medical-alt"></i></div>
+        <div class="topbar-title">Ghi chú / Kết quả khám</div>
+        <div class="topbar-right">
+            <div class="topbar-avatar">BS</div>
+        </div>
+    </div>
+
+    <div class="content">
+
+        <!-- STATS -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-icon purple"><i class="fas fa-file-medical"></i></div>
+                <div>
+                    <div class="stat-num" th:text="${totalRecords}">0</div>
+                    <div class="stat-lbl">Tổng hồ sơ</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon green"><i class="fas fa-notes-medical"></i></div>
+                <div>
+                    <div class="stat-num" id="statToday">0</div>
+                    <div class="stat-lbl">Khám hôm nay</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon yellow"><i class="fas fa-redo-alt"></i></div>
+                <div>
+                    <div class="stat-num" id="statFollowUp">0</div>
+                    <div class="stat-lbl">Cần tái khám</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon red"><i class="fas fa-exclamation-triangle"></i></div>
+                <div>
+                    <div class="stat-num" id="statSevere">0</div>
+                    <div class="stat-lbl">Mức độ nặng</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FILTER BAR -->
+        <div class="filter-bar">
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" id="searchInput" placeholder="Tìm theo tên bệnh nhân, chẩn đoán, bác sĩ..."/>
+            </div>
+            <select class="filter-select" id="filterSeverity">
+                <option value="">Tất cả mức độ</option>
+                <option value="Nhẹ">Nhẹ</option>
+                <option value="Trung bình">Trung bình</option>
+                <option value="Nặng">Nặng</option>
+            </select>
+            <select class="filter-select" id="filterFollowUp">
+                <option value="">Tái khám: Tất cả</option>
+                <option value="yes">Cần tái khám</option>
+                <option value="no">Không cần</option>
+            </select>
+        </div>
+
+        <!-- TABLE -->
+        <div class="table-wrap">
+            <div class="table-header">
+                <div class="table-title"><i class="fas fa-list" style="color:var(--accent);margin-right:8px;"></i>Danh sách kết quả khám</div>
+                <span class="table-count" id="recordCount">0 hồ sơ</span>
+            </div>
+
+            <!-- Empty state -->
+            <div th:if="${records == null or #lists.isEmpty(records)}" class="empty-state">
+                <i class="fas fa-folder-open"></i>
+                <p>Chưa có kết quả khám nào</p>
+                <small>Sau khi khám xong, hồ sơ sẽ xuất hiện ở đây</small>
+            </div>
+
+            <!-- Table -->
+            <div th:if="${records != null and !#lists.isEmpty(records)}">
+                <table id="recordTable">
+                    <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Bệnh nhân</th>
+                        <th>Bác sĩ / Khoa</th>
+                        <th>Chẩn đoán</th>
+                        <th>Mức độ</th>
+                        <th>Tái khám</th>
+                        <th>Ngày khám</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody id="recordBody">
+                    <tr th:each="r, stat : ${records}"
+                        th:data-patient="${r.patient != null ? r.patient.firstName + ' ' + r.patient.lastName : ''}"
+                        th:data-diagnosis="${r.diagnosis != null ? r.diagnosis : ''}"
+                        th:data-doctor="${r.doctor != null ? r.doctor.name : ''}"
+                        th:data-severity="${r.severity != null ? r.severity : ''}"
+                        th:data-followup="${r.needsFollowUp != null and r.needsFollowUp ? 'yes' : 'no'}"
+                        th:data-examined="${r.examinedAt != null ? r.examinedAt : ''}"
+                        th:onclick="'openDetail(' + ${r.id} + ')'"
+                        class="record-row">
+
+                        <!-- # -->
+                        <td style="color:var(--muted);font-weight:600;" th:text="${stat.index + 1}">1</td>
+
+                        <!-- Bệnh nhân -->
+                        <td>
+                            <div class="pt-cell">
+                                <div class="pt-avatar"
+                                     th:text="${r.patient != null ? #strings.substring(r.patient.firstName, 0, 1) : '?'}">A</div>
+                                <div>
+                                    <div class="pt-name"
+                                         th:text="${r.patient != null ? r.patient.firstName + ' ' + r.patient.lastName : 'N/A'}"></div>
+                                    <div class="pt-id"
+                                         th:text="${'ID: #' + (r.patient != null ? r.patient.id : '?')}"></div>
+                                </div>
+                            </div>
+                        </td>
+
+                        <!-- Bác sĩ -->
+                        <td>
+                            <div class="doc-name"
+                                 th:text="${r.doctor != null ? 'Dr. ' + r.doctor.name : 'N/A'}"></div>
+                            <div class="doc-dept"
+                                 th:text="${r.doctor != null ? r.doctor.department : ''}"></div>
+                        </td>
+
+                        <!-- Chẩn đoán -->
+                        <td>
+                            <div class="diag-text"
+                                 th:text="${r.diagnosis != null and !r.diagnosis.isEmpty() ? r.diagnosis : '—'}"></div>
+                        </td>
+
+                        <!-- Mức độ -->
+                        <td>
+                            <span th:if="${r.severity == 'Nhẹ'}"      class="severity-badge sev-light"><i class="fas fa-circle-check"></i> Nhẹ</span>
+                            <span th:if="${r.severity == 'Trung bình'}" class="severity-badge sev-medium"><i class="fas fa-triangle-exclamation"></i> Trung bình</span>
+                            <span th:if="${r.severity == 'Nặng'}"      class="severity-badge sev-heavy"><i class="fas fa-circle-xmark"></i> Nặng</span>
+                            <span th:if="${r.severity == null or r.severity.isEmpty()}" class="severity-badge sev-unknown">—</span>
+                        </td>
+
+                        <!-- Tái khám -->
+                        <td>
+                            <span th:if="${r.needsFollowUp != null and r.needsFollowUp}" class="fu-badge fu-yes"><i class="fas fa-redo-alt"></i> Có</span>
+                            <span th:if="${r.needsFollowUp == null or !r.needsFollowUp}"  class="fu-badge fu-no">Không</span>
+                        </td>
+
+                        <!-- Ngày khám -->
+                        <td class="date-cell"
+                            th:text="${r.examinedAt != null ? #strings.substring(r.examinedAt, 0, 10) : 'N/A'}"></td>
+
+                        <!-- Action -->
+                        <td onclick="event.stopPropagation()">
+                            <button class="btn-detail" th:onclick="'openDetail(' + ${r.id} + ')'">
+                                <i class="fas fa-eye"></i> Xem
+                            </button>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ══ MODAL CHI TIẾT ══ -->
+<div class="modal-overlay" id="detailModal">
+    <div class="modal-box">
+        <div class="modal-top">
+            <div class="modal-title">
+                <div style="width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;">
+                    <i class="fas fa-file-medical-alt"></i>
+                </div>
+                Kết quả khám chi tiết
+            </div>
+            <button class="modal-close" onclick="closeDetail()">&#x2715;</button>
+        </div>
+        <div class="modal-body" id="modalBody">
+            <div style="text-align:center;padding:40px;color:var(--muted);">
+                <i class="fas fa-spinner fa-spin" style="font-size:24px;"></i>
+                <p style="margin-top:12px;font-size:13px;">Đang tải...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast -->
+<div id="toastWrap"></div>
+
+<script>
+    // ── Thống kê động ──
+    const rows = document.querySelectorAll('.record-row');
+    const today = new Date().toISOString().slice(0, 10);
+    let todayCount = 0, followUpCount = 0, severeCount = 0;
+
+    rows.forEach(r => {
+        const examined = r.dataset.examined || '';
+        const followup = r.dataset.followup;
+        const severity = r.dataset.severity;
+        if (examined.startsWith(today)) todayCount++;
+        if (followup === 'yes') followUpCount++;
+        if (severity === 'Nặng') severeCount++;
+    });
+
+    document.getElementById('statToday').textContent   = todayCount;
+    document.getElementById('statFollowUp').textContent = followUpCount;
+    document.getElementById('statSevere').textContent  = severeCount;
+    updateCount();
+
+    // ── Filter / Search ──
+    document.getElementById('searchInput').addEventListener('input', applyFilter);
+    document.getElementById('filterSeverity').addEventListener('change', applyFilter);
+    document.getElementById('filterFollowUp').addEventListener('change', applyFilter);
+
+    function applyFilter() {
+        const q        = document.getElementById('searchInput').value.toLowerCase();
+        const sev      = document.getElementById('filterSeverity').value;
+        const fu       = document.getElementById('filterFollowUp').value;
+
+        let visible = 0;
+        rows.forEach(r => {
+            const patient   = (r.dataset.patient   || '').toLowerCase();
+            const diagnosis = (r.dataset.diagnosis || '').toLowerCase();
+            const doctor    = (r.dataset.doctor    || '').toLowerCase();
+            const severity  = r.dataset.severity   || '';
+            const followup  = r.dataset.followup   || '';
+
+            const matchQ   = !q   || patient.includes(q) || diagnosis.includes(q) || doctor.includes(q);
+            const matchSev = !sev || severity === sev;
+            const matchFu  = !fu  || followup === fu;
+
+            const show = matchQ && matchSev && matchFu;
+            r.style.display = show ? '' : 'none';
+            if (show) visible++;
+        });
+
+        document.getElementById('recordCount').textContent = visible + ' hồ sơ';
+    }
+
+    function updateCount() {
+        document.getElementById('recordCount').textContent = rows.length + ' hồ sơ';
+    }
+
+    // ── Modal ──
+    // Lưu trữ data từ server-side vào JS object khi page load
+    const recordData = {};
+
+    // Thu thập data từ các row (từ data attributes) để dùng trong modal offline
+    // Tuy nhiên ta sẽ fetch API để lấy đầy đủ thông tin
+    function openDetail(recordId) {
+        document.getElementById('detailModal').classList.add('open');
+        document.getElementById('modalBody').innerHTML = `
+            <div style="text-align:center;padding:40px;color:var(--muted);">
+                <i class="fas fa-spinner fa-spin" style="font-size:24px;"></i>
+                <p style="margin-top:12px;font-size:13px;">Đang tải...</p>
+            </div>`;
+
+        fetch('/medical-records/' + recordId + '/detail')
+            .then(r => {
+                if (!r.ok) throw new Error('Không tìm thấy hồ sơ');
+                return r.json();
+            })
+            .then(d => renderModal(d))
+            .catch(err => {
+                document.getElementById('modalBody').innerHTML =
+                    `<div style="text-align:center;padding:40px;color:#dc2626;">
+                        <i class="fas fa-exclamation-circle" style="font-size:28px;"></i>
+                        <p style="margin-top:12px;">${err.message}</p>
+                    </div>`;
+            });
+    }
+
+    function closeDetail() {
+        document.getElementById('detailModal').classList.remove('open');
+    }
+    document.getElementById('detailModal').addEventListener('click', function(e) {
+        if (e.target === this) closeDetail();
+    });
+
+    function renderModal(d) {
+        // Parse symptoms
+        let symptomsHtml = '<span style="color:var(--muted);font-style:italic;">Không có</span>';
+        if (d.symptoms) {
+            try {
+                const arr = JSON.parse(d.symptoms);
+                if (Array.isArray(arr) && arr.length) {
+                    symptomsHtml = '<div class="chip-list">' + arr.map(s => `<span class="chip">${s}</span>`).join('') + '</div>';
+                } else if (typeof arr === 'string' && arr.length) {
+                    symptomsHtml = '<div class="chip-list"><span class="chip">' + arr + '</span></div>';
+                }
+            } catch {
+                if (d.symptoms.trim()) {
+                    symptomsHtml = '<div class="chip-list">' +
+                        d.symptoms.split(',').map(s => `<span class="chip">${s.trim()}</span>`).join('') +
+                    '</div>';
+                }
+            }
+        }
+
+        // Parse medicines
+        let rxHtml = '<span style="color:var(--muted);font-style:italic;">Không có đơn thuốc</span>';
+        if (d.prescription) {
+            try {
+                const meds = JSON.parse(d.prescription);
+                if (Array.isArray(meds) && meds.length) {
+                    rxHtml = `<table class="rx-table">
+                        <thead><tr><th>#</th><th>Tên thuốc</th><th>Liều dùng</th><th>Số ngày</th></tr></thead>
+                        <tbody>` +
+                        meds.map((m, i) => `<tr>
+                            <td style="color:var(--muted);font-weight:600;">${i+1}</td>
+                            <td style="font-weight:700;">${m.name || '—'}</td>
+                            <td>${m.dose || '—'}</td>
+                            <td>${m.days ? m.days + ' ngày' : '—'}</td>
+                        </tr>`).join('') +
+                        `</tbody></table>`;
+                }
+            } catch { /* ignore */ }
+        }
+
+        // Severity badge
+        const sevMap = {
+            'Nhẹ':       '<span class="severity-badge sev-light"><i class="fas fa-circle-check"></i> Nhẹ</span>',
+            'Trung bình':'<span class="severity-badge sev-medium"><i class="fas fa-triangle-exclamation"></i> Trung bình</span>',
+            'Nặng':      '<span class="severity-badge sev-heavy"><i class="fas fa-circle-xmark"></i> Nặng</span>',
+        };
+        const sevBadge = sevMap[d.severity] || '<span class="severity-badge sev-unknown">—</span>';
+
+        const fuBadge = d.needsFollowUp
+            ? '<span class="fu-badge fu-yes"><i class="fas fa-redo-alt"></i> Cần tái khám</span>'
+            : '<span class="fu-badge fu-no">Không cần tái khám</span>';
+
+        const examinedDate = d.examinedAt ? d.examinedAt.substring(0, 16).replace('T', ' ') : 'N/A';
+
+        document.getElementById('modalBody').innerHTML = `
+
+            <!-- Thông tin chung -->
+            <div class="modal-section">
+                <div class="section-title"><i class="fas fa-info-circle" style="color:var(--accent);"></i> Thông tin chung</div>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <div class="info-key">Bệnh nhân</div>
+                        <div class="info-val">${d.patientName || 'N/A'}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-key">Bác sĩ phụ trách</div>
+                        <div class="info-val">${d.doctorName ? 'Dr. ' + d.doctorName : 'N/A'}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-key">Chuyên khoa</div>
+                        <div class="info-val">${d.department || 'N/A'}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-key">Ngày khám</div>
+                        <div class="info-val">${examinedDate}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-key">Mức độ tình trạng</div>
+                        <div class="info-val">${sevBadge}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-key">Tái khám</div>
+                        <div class="info-val">${fuBadge}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chẩn đoán -->
+            <div class="modal-section">
+                <div class="section-title"><i class="fas fa-stethoscope" style="color:#6366f1;"></i> Chẩn đoán & Triệu chứng</div>
+                <div class="info-grid">
+                    <div class="info-item full">
+                        <div class="info-key">Chẩn đoán chính</div>
+                        <div class="info-val">${d.diagnosis || '<span class="muted">Chưa nhập</span>'}</div>
+                    </div>
+                    <div class="info-item full">
+                        <div class="info-key">Triệu chứng</div>
+                        <div class="info-val">${symptomsHtml}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kết luận & Điều trị -->
+            <div class="modal-section">
+                <div class="section-title"><i class="fas fa-clipboard-check" style="color:#10b981;"></i> Kết luận & Hướng điều trị</div>
+                <div class="info-grid">
+                    <div class="info-item full">
+                        <div class="info-key">Kết luận khám</div>
+                        <div class="info-val ${!d.examNotes ? 'muted' : ''}">${d.examNotes || 'Không có ghi chú'}</div>
+                    </div>
+                    <div class="info-item full">
+                        <div class="info-key">Hướng điều trị</div>
+                        <div class="info-val ${!d.treatmentPlan ? 'muted' : ''}">${d.treatmentPlan || 'Không có'}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Đơn thuốc -->
+            <div class="modal-section">
+                <div class="section-title"><i class="fas fa-pills" style="color:#f59e0b;"></i> Đơn thuốc</div>
+                ${rxHtml}
+                ${d.prescriptionNote ? `<div style="margin-top:12px;background:#fef3c7;border-radius:10px;padding:11px 14px;font-size:13px;color:#92400e;">
+                    <strong>Hướng dẫn dùng thuốc:</strong> ${d.prescriptionNote}
+                </div>` : ''}
+            </div>
+
+            <!-- Ghi chú bác sĩ -->
+            <div class="modal-section">
+                <div class="section-title"><i class="fas fa-comment-medical" style="color:#8b5cf6;"></i> Ghi chú bác sĩ</div>
+                <div class="info-grid">
+                    <div class="info-item full">
+                        <div class="info-key">Dặn dò bệnh nhân</div>
+                        <div class="info-val ${!d.patientInstructions ? 'muted' : ''}">${d.patientInstructions || 'Không có'}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-key">Lưu ý đặc biệt</div>
+                        <div class="info-val ${!d.specialNotes ? 'muted' : ''}">${d.specialNotes || 'Không có'}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-key">Ghi chú nội bộ</div>
+                        <div class="info-val ${!d.internalNotes ? 'muted' : ''}">${d.internalNotes || 'Không có'}</div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    // Keyboard close
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') closeDetail();
+    });
+
+    function showToast(msg, type='info') {
+        const wrap = document.getElementById('toastWrap');
+        const t = document.createElement('div');
+        t.className = `toast ${type}`;
+        t.innerHTML = msg;
+        wrap.appendChild(t);
+        setTimeout(() => t.remove(), 3500);
+    }
+</script>
+</body>
+</html>
