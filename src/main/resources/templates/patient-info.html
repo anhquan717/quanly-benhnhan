@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thông tin cá nhân – Preclinic</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --green-btn: #4a6e24;
+            --green-hover: #395519;
+            --green-light: #f2f8eb;
+            --text: #1a1a1a;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --bg: #f8fafc;
+            --card: #ffffff;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            min-height: 100vh;
+            padding: 40px 20px 60px;
+            color: var(--text);
+        }
+
+        .wrapper {
+            max-width: 760px;
+            margin: 0 auto;
+            animation: fadeUp 0.5s ease both;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ── HEADER ── */
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 36px;
+        }
+        .logo-icon {
+            width: 40px; height: 40px;
+            background: linear-gradient(135deg, #4a6e24, #7aad3a);
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            color: #fff; font-size: 18px; font-weight: 800;
+            flex-shrink: 0;
+        }
+        .logo-name {
+            font-family: 'DM Serif Display', serif;
+            font-size: 20px; color: var(--text);
+        }
+        .logo-name span { color: #4a6e24; }
+
+        /* ── PROGRESS STEPS ── */
+        .steps {
+            display: flex;
+            align-items: center;
+            gap: 0;
+            margin-bottom: 40px;
+        }
+        .step {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+            position: relative;
+        }
+        .step:not(:last-child)::after {
+            content: '';
+            flex: 1;
+            height: 2px;
+            background: var(--border);
+            margin: 0 12px;
+        }
+        .step.done::after { background: var(--green-btn); }
+        .step.active::after { background: var(--border); }
+
+        .step-num {
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            border: 2px solid var(--border);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px; font-weight: 700;
+            color: var(--muted);
+            flex-shrink: 0;
+            background: #fff;
+            transition: all 0.2s;
+        }
+        .step.done .step-num { background: var(--green-btn); border-color: var(--green-btn); color: #fff; }
+        .step.active .step-num { border-color: var(--green-btn); color: var(--green-btn); }
+
+        .step-label { font-size: 13px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+        .step.active .step-label { color: var(--text); font-weight: 600; }
+        .step.done .step-label { color: var(--green-btn); }
+
+        /* ── CARD ── */
+        .card {
+            background: var(--card);
+            border-radius: 18px;
+            box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .card-head {
+            padding: 22px 28px 18px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .card-head-icon {
+            width: 36px; height: 36px;
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 15px; flex-shrink: 0;
+        }
+        .icon-green { background: #d1fae5; color: #059669; }
+        .icon-blue  { background: #dbeafe; color: #2563eb; }
+        .card-head-title { font-size: 15px; font-weight: 700; }
+        .card-head-sub   { font-size: 13px; color: var(--muted); margin-top: 1px; }
+
+        .card-body { padding: 24px 28px; }
+
+        /* ── GRID FIELDS ── */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+        .grid-1 { display: grid; grid-template-columns: 1fr; gap: 18px; }
+
+        .field { display: flex; flex-direction: column; gap: 6px; }
+        .field label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text);
+        }
+        .required { color: #ef4444; margin-left: 2px; }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="date"],
+        select {
+            width: 100%;
+            padding: 11px 14px;
+            border: 1.5px solid var(--border);
+            border-radius: 9px;
+            font-size: 14px;
+            font-family: 'DM Sans', sans-serif;
+            background: #fafafa;
+            color: var(--text);
+            outline: none;
+            transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
+            appearance: none;
+            -webkit-appearance: none;
+        }
+        input::placeholder { color: #c0c7d3; }
+        input:focus, select:focus {
+            border-color: var(--green-btn);
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(74,110,36,0.1);
+        }
+
+        /* Custom select arrow */
+        .select-wrap { position: relative; }
+        .select-wrap::after {
+            content: '';
+            position: absolute;
+            right: 14px; top: 50%;
+            transform: translateY(-50%);
+            width: 0; height: 0;
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-top: 5px solid #9ca3af;
+            pointer-events: none;
+        }
+
+        .field-error { font-size: 12px; color: #dc2626; display: none; }
+        .field.has-error input,
+        .field.has-error select { border-color: #ef4444; }
+        .field.has-error .field-error { display: block; }
+
+        /* ── AVATAR UPLOAD ── */
+        .avatar-section {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 24px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid var(--border);
+        }
+        .avatar-circle {
+            width: 80px; height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #a3d977, #4a6e24);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 32px;
+            cursor: pointer;
+            border: 3px dashed rgba(74,110,36,0.3);
+            transition: transform 0.2s;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+        .avatar-circle:hover { transform: scale(1.05); }
+        .avatar-circle img { width: 100%; height: 100%; object-fit: cover; }
+        .avatar-info { font-size: 13px; color: var(--muted); line-height: 1.6; }
+        .avatar-info strong { color: var(--text); display: block; font-size: 14px; margin-bottom: 3px; }
+        .btn-upload {
+            display: inline-flex; align-items: center; gap: 6px;
+            margin-top: 8px; padding: 6px 14px;
+            border: 1.5px solid var(--border);
+            border-radius: 8px; background: #fff;
+            font-size: 12.5px; font-weight: 600;
+            color: var(--text); cursor: pointer;
+            font-family: 'DM Sans', sans-serif;
+            transition: border-color 0.15s;
+        }
+        .btn-upload:hover { border-color: var(--green-btn); color: var(--green-btn); }
+
+        /* ── FOOTER BUTTONS ── */
+        .footer-btns {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            padding-top: 8px;
+        }
+        .btn-skip {
+            padding: 12px 24px;
+            border: 1.5px solid var(--border);
+            border-radius: 9px;
+            background: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--muted);
+            cursor: pointer;
+            font-family: 'DM Sans', sans-serif;
+            transition: all 0.15s;
+        }
+        .btn-skip:hover { border-color: #9ca3af; color: var(--text); }
+
+        .btn-submit {
+            padding: 12px 32px;
+            background: var(--green-btn);
+            color: #fff;
+            border: none;
+            border-radius: 9px;
+            font-size: 14px;
+            font-weight: 600;
+            font-family: 'DM Sans', sans-serif;
+            cursor: pointer;
+            display: flex; align-items: center; gap: 8px;
+            transition: background 0.2s, transform 0.1s;
+        }
+        .btn-submit:hover { background: var(--green-hover); }
+        .btn-submit:active { transform: scale(0.99); }
+        .btn-submit .spinner {
+            width: 16px; height: 16px;
+            border: 2px solid rgba(255,255,255,0.4);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            display: none;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── RESPONSIVE ── */
+        @media (max-width: 560px) {
+            .grid-2 { grid-template-columns: 1fr; }
+            .card-body { padding: 20px; }
+            .card-head { padding: 18px 20px; }
+            .steps { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+
+    <!-- Header -->
+    <div class="header">
+        <div class="logo-icon">+</div>
+        <div class="logo-name">Pre<span>clinic</span></div>
+    </div>
+
+    <!-- Progress steps -->
+    <div class="steps">
+        <div class="step done">
+            <div class="step-num"><i class="fas fa-check" style="font-size:11px;"></i></div>
+            <div class="step-label">Tạo tài khoản</div>
+        </div>
+        <div class="step done">
+            <div class="step-num"><i class="fas fa-check" style="font-size:11px;"></i></div>
+            <div class="step-label">Chọn vai trò</div>
+        </div>
+        <div class="step active">
+            <div class="step-num">3</div>
+            <div class="step-label">Thông tin cá nhân</div>
+        </div>
+        <div class="step">
+            <div class="step-num">4</div>
+            <div class="step-label">Hoàn tất</div>
+        </div>
+    </div>
+
+    <form id="patientForm" novalidate onsubmit="handleSubmit(event)">
+
+        <!-- ── CARD 1: Thông tin cá nhân ── -->
+        <div class="card">
+            <div class="card-head">
+                <div class="card-head-icon icon-green"><i class="fas fa-user"></i></div>
+                <div>
+                    <div class="card-head-title">Thông tin cá nhân</div>
+                    <div class="card-head-sub">Điền đầy đủ để bác sĩ có thể phục vụ bạn tốt hơn</div>
+                </div>
+            </div>
+            <div class="card-body">
+
+                <!-- Avatar -->
+                <div class="avatar-section">
+                    <div class="avatar-circle" id="avatarCircle" onclick="triggerUpload()">
+                        <span id="avatarEmoji">🧑</span>
+                    </div>
+                    <div class="avatar-info">
+                        <strong>Ảnh đại diện</strong>
+                        Tải lên ảnh JPG hoặc PNG, tối đa 2MB
+                        <br>
+                        <button type="button" class="btn-upload" onclick="triggerUpload()">
+                            <i class="fas fa-upload"></i> Tải ảnh lên
+                        </button>
+                        <input type="file" id="avatarInput" accept="image/*" style="display:none" onchange="previewAvatar(this)">
+                    </div>
+                </div>
+
+                <!-- Name row -->
+                <div class="grid-2" style="margin-bottom:18px;">
+                    <div class="field" id="field-firstName">
+                        <label>Họ <span class="required">*</span></label>
+                        <input type="text" name="firstName" id="firstName" placeholder="Nguyễn" required>
+                        <div class="field-error">Vui lòng nhập họ</div>
+                    </div>
+                    <div class="field" id="field-lastName">
+                        <label>Tên <span class="required">*</span></label>
+                        <input type="text" name="lastName" id="lastName" placeholder="Văn An" required>
+                        <div class="field-error">Vui lòng nhập tên</div>
+                    </div>
+                </div>
+
+                <div class="grid-2" style="margin-bottom:18px;">
+                    <div class="field" id="field-phone">
+                        <label>Số điện thoại <span class="required">*</span></label>
+                        <input type="text" name="phone" id="phone" placeholder="0901 234 567" required>
+                        <div class="field-error">Vui lòng nhập số điện thoại</div>
+                    </div>
+                    <div class="field" id="field-email">
+                        <label>Email <span class="required">*</span></label>
+                        <input type="email" name="email" id="email" placeholder="email@example.com" required>
+                        <div class="field-error">Vui lòng nhập email hợp lệ</div>
+                    </div>
+                </div>
+
+                <div class="grid-2" style="margin-bottom:18px;">
+                    <div class="field" id="field-dob">
+                        <label>Ngày sinh <span class="required">*</span></label>
+                        <input type="date" name="dob" id="dob" required>
+                        <div class="field-error">Vui lòng chọn ngày sinh</div>
+                    </div>
+                    <div class="field" id="field-gender">
+                        <label>Giới tính <span class="required">*</span></label>
+                        <div class="select-wrap">
+                            <select name="gender" id="gender" required>
+                                <option value="">Chọn giới tính...</option>
+                                <option value="Male">Nam</option>
+                                <option value="Female">Nữ</option>
+                                <option value="Other">Khác</option>
+                            </select>
+                        </div>
+                        <div class="field-error">Vui lòng chọn giới tính</div>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="field" id="field-bloodGroup">
+                        <label>Nhóm máu <span class="required">*</span></label>
+                        <div class="select-wrap">
+                            <select name="bloodGroup" id="bloodGroup" required>
+                                <option value="">Chọn nhóm máu...</option>
+                                <option>A+</option><option>A-</option>
+                                <option>B+</option><option>B-</option>
+                                <option>O+</option><option>O-</option>
+                                <option>AB+</option><option>AB-</option>
+                            </select>
+                        </div>
+                        <div class="field-error">Vui lòng chọn nhóm máu</div>
+                    </div>
+                    <div class="field">
+                        <label>Bác sĩ chính</label>
+                        <input type="text" name="primaryDoctor" id="primaryDoctor" placeholder="Tên bác sĩ phụ trách (nếu có)">
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ── CARD 2: Địa chỉ ── -->
+        <div class="card">
+            <div class="card-head">
+                <div class="card-head-icon icon-blue"><i class="fas fa-map-marker-alt"></i></div>
+                <div>
+                    <div class="card-head-title">Địa chỉ</div>
+                    <div class="card-head-sub">Dùng để liên hệ khẩn cấp nếu cần</div>
+                </div>
+            </div>
+            <div class="card-body">
+
+                <div class="grid-2" style="margin-bottom:18px;">
+                    <div class="field">
+                        <label>Địa chỉ 1</label>
+                        <input type="text" name="address1" id="address1" placeholder="Số nhà, tên đường">
+                    </div>
+                    <div class="field">
+                        <label>Địa chỉ 2</label>
+                        <input type="text" name="address2" id="address2" placeholder="Phường, quận">
+                    </div>
+                </div>
+
+                <div class="grid-2" style="margin-bottom:18px;">
+                    <div class="field">
+                        <label>Thành phố</label>
+                        <input type="text" name="city" id="city" placeholder="Hồ Chí Minh">
+                    </div>
+                    <div class="field">
+                        <label>Tỉnh / Vùng</label>
+                        <input type="text" name="state" id="state" placeholder="HCM">
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="field">
+                        <label>Quốc gia</label>
+                        <input type="text" name="country" id="country" placeholder="Vietnam">
+                    </div>
+                    <div class="field">
+                        <label>Mã bưu chính</label>
+                        <input type="text" name="pincode" id="pincode" placeholder="700000">
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer-btns">
+            <button type="button" class="btn-skip" onclick="skipAndContinue()">
+                Bỏ qua, điền sau
+            </button>
+            <button type="submit" class="btn-submit" id="btnSubmit">
+                <span class="spinner" id="spinner"></span>
+                <i class="fas fa-check" id="submitIcon"></i>
+                Hoàn tất & Vào dashboard
+            </button>
+        </div>
+
+    </form>
+
+</div>
+
+<script>
+    // ── Avatar upload ──
+    function triggerUpload() {
+        document.getElementById('avatarInput').click();
+    }
+    function previewAvatar(input) {
+        if (!input.files || !input.files[0]) return;
+        const reader = new FileReader();
+        reader.onload = e => {
+            const circle = document.getElementById('avatarCircle');
+            circle.innerHTML = `<img src="${e.target.result}" alt="avatar">`;
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+
+    // ── Validate ──
+    function validateField(id, condition) {
+        const wrapper = document.getElementById('field-' + id) || null;
+        if (!wrapper) return true;
+        if (!condition) {
+            wrapper.classList.add('has-error');
+            return false;
+        } else {
+            wrapper.classList.remove('has-error');
+            return true;
+        }
+    }
+
+    // ── Lấy patientId từ session ──
+    let currentPatientId = null;
+
+    async function initForm() {
+        try {
+            const res  = await fetch('/api/me');
+            if (!res.ok) return;
+            const data = await res.json();
+            currentPatientId = data.patientId || null;
+
+            // Nếu có patientId → load dữ liệu cũ vào form
+            if (currentPatientId) {
+                const r2 = await fetch('/api/patient/' + currentPatientId);
+                if (r2.ok) {
+                    const p = await r2.json();
+                    if (p.firstName)     document.getElementById('firstName').value     = p.firstName;
+                    if (p.lastName)      document.getElementById('lastName').value      = p.lastName;
+                    if (p.phone)         document.getElementById('phone').value         = p.phone;
+                    if (p.email)         document.getElementById('email').value         = p.email;
+                    if (p.dob)           document.getElementById('dob').value           = p.dob;
+                    if (p.gender)        document.getElementById('gender').value        = p.gender;
+                    if (p.bloodGroup)    document.getElementById('bloodGroup').value    = p.bloodGroup;
+                    if (p.primaryDoctor) document.getElementById('primaryDoctor').value = p.primaryDoctor;
+                    if (p.address1)      document.getElementById('address1').value      = p.address1;
+                    if (p.address2)      document.getElementById('address2').value      = p.address2;
+                    if (p.city)          document.getElementById('city').value          = p.city;
+                    if (p.state)         document.getElementById('state').value         = p.state;
+                    if (p.country)       document.getElementById('country').value       = p.country;
+                    if (p.pincode)       document.getElementById('pincode').value       = p.pincode;
+                }
+            }
+        } catch(e) { /* ignore */ }
+    }
+    initForm();
+
+    // ── Submit ──
+    async function handleSubmit(e) {
+        e.preventDefault();
+
+        const firstName  = document.getElementById('firstName').value.trim();
+        const lastName   = document.getElementById('lastName').value.trim();
+        const phone      = document.getElementById('phone').value.trim();
+        const email      = document.getElementById('email').value.trim();
+        const dob        = document.getElementById('dob').value;
+        const gender     = document.getElementById('gender').value;
+        const bloodGroup = document.getElementById('bloodGroup').value;
+
+        const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+        let valid = true;
+        valid = validateField('firstName',  !!firstName)  && valid;
+        valid = validateField('lastName',   !!lastName)   && valid;
+        valid = validateField('phone',      !!phone)      && valid;
+        valid = validateField('email',      emailOk)      && valid;
+        valid = validateField('dob',        !!dob)        && valid;
+        valid = validateField('gender',     !!gender)     && valid;
+        valid = validateField('bloodGroup', !!bloodGroup) && valid;
+
+        if (!valid) {
+            document.querySelector('.has-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+        }
+
+        const btn = document.getElementById('btnSubmit');
+        document.getElementById('spinner').style.display = 'block';
+        document.getElementById('submitIcon').style.display = 'none';
+        btn.disabled = true;
+
+        const patient = {
+            firstName, lastName, phone, email,
+            primaryDoctor: document.getElementById('primaryDoctor').value,
+            dob, gender, bloodGroup,
+            status: 'Active',
+            address1: document.getElementById('address1').value,
+            address2: document.getElementById('address2').value,
+            country:  document.getElementById('country').value,
+            city:     document.getElementById('city').value,
+            state:    document.getElementById('state').value,
+            pincode:  document.getElementById('pincode').value,
+        };
+
+        try {
+            // Nếu có patientId → PUT (cập nhật), không có → POST (tạo mới)
+            const url    = currentPatientId ? '/patients/' + currentPatientId : '/patients';
+            const method = currentPatientId ? 'PUT' : 'POST';
+
+            const res = await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(patient)
+            });
+            if (!res.ok) throw new Error('Lỗi server');
+            await res.json();
+            window.location.href = '/patient-dashboard';
+        } catch (err) {
+            alert('Có lỗi xảy ra: ' + err.message);
+            document.getElementById('spinner').style.display = 'none';
+            document.getElementById('submitIcon').style.display = 'inline';
+            btn.disabled = false;
+        }
+    }
+
+    function skipAndContinue() {
+        window.location.href = '/patient-dashboard';
+    }
+</script>
+</body>
+</html>

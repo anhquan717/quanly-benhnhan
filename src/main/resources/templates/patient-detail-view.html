@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${patient != null ? patient.firstName + ' ' + patient.lastName : 'Patient Detail'}"></title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background: #f4f6fa; font-family: 'Segoe UI', sans-serif; }
+
+        /* ── HEADER CARD ── */
+        .header-card {
+            background: #fff; border-radius: 14px;
+            padding: 24px 28px; display: flex;
+            align-items: center; gap: 20px;
+            position: relative; overflow: hidden;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+        }
+        .header-card .bg-shape {
+            position: absolute; right: 160px; top: 0;
+            width: 220px; height: 100%;
+            background: linear-gradient(135deg, #6c63ff22, #06b6d422);
+            clip-path: polygon(30% 0%, 100% 0%, 100% 100%, 0% 100%);
+        }
+        .header-card .bg-shape2 {
+            position: absolute; right: 0; top: 0;
+            width: 160px; height: 100%;
+            background: linear-gradient(135deg, #3b82f633, #06b6d433);
+            clip-path: polygon(40% 0%, 100% 0%, 100% 100%, 0% 100%);
+        }
+        .patient-avatar {
+            width: 90px; height: 90px;
+            border-radius: 12px; object-fit: cover; flex-shrink: 0;
+        }
+        .patient-id { color: #6c63ff; font-size: 13px; font-weight: 600; }
+        .patient-name { font-size: 22px; font-weight: 700; margin: 2px 0 4px; }
+        .patient-address { color: #6b7280; font-size: 13px; }
+        .patient-meta { color: #6b7280; font-size: 13px; margin-top: 6px; }
+        .patient-meta i { margin-right: 4px; }
+        .header-actions {
+            position: absolute; right: 28px; top: 20px;
+            display: flex; gap: 10px; z-index: 2;
+        }
+        .header-actions .btn-icon {
+            width: 38px; height: 38px; border-radius: 50%;
+            border: 1.5px solid #e5e7eb; background: #fff;
+            display: flex; align-items: center; justify-content: center;
+            color: #6b7280; cursor: pointer;
+        }
+        .btn-book {
+            position: absolute; right: 28px; bottom: 20px; z-index: 2;
+            background: #3b82f6; color: #fff; border: none;
+            border-radius: 8px; padding: 9px 20px;
+            font-size: 14px; font-weight: 500; cursor: pointer;
+            text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn-book:hover { background: #2563eb; color: #fff; }
+
+        /* ── INFO CARDS ── */
+        .info-card {
+            background: #fff; border-radius: 14px;
+            padding: 20px 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06); height: 100%;
+        }
+        .info-card h6 { font-size: 15px; font-weight: 600; margin-bottom: 18px; color: #111827; }
+        .info-card h6 i { margin-right: 7px; color: #6b7280; }
+        .info-label { font-size: 12px; color: #9ca3af; margin-bottom: 2px; }
+        .info-value { font-size: 14px; color: #111827; font-weight: 500; }
+        .info-row { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 14px; }
+        .info-row .info-icon { color: #9ca3af; margin-top: 2px; font-size: 13px; width: 18px; }
+
+        /* ── VITAL SIGNS ── */
+        .vital-item {
+            background: #f9fafb; border-radius: 10px;
+            padding: 14px 16px; display: flex;
+            align-items: center; gap: 12px;
+        }
+        .vital-icon {
+            width: 36px; height: 36px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 16px; flex-shrink: 0;
+        }
+        .vital-label { font-size: 12px; color: #9ca3af; }
+        .vital-value { font-size: 15px; font-weight: 700; }
+        .vital-value.green { color: #10b981; }
+        .vital-value.red   { color: #ef4444; }
+
+        /* ── TABS ── */
+        .tab-section {
+            background: #fff; border-radius: 14px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06); overflow: hidden;
+        }
+        .tab-header { display: flex; border-bottom: 2px solid #e5e7eb; padding: 0 24px; }
+        .tab-btn {
+            padding: 14px 20px; font-size: 14px; font-weight: 500;
+            color: #6b7280; border: none; background: none;
+            cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px;
+        }
+        .tab-btn.active { color: #3b82f6; border-bottom-color: #3b82f6; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* ── TOOLBAR ── */
+        .appt-toolbar {
+            display: flex; align-items: center; gap: 10px;
+            padding: 16px 24px; border-bottom: 1px solid #f3f4f6;
+        }
+        .appt-search {
+            border: 1.5px solid #e5e7eb; border-radius: 8px;
+            padding: 7px 14px; font-size: 13px; outline: none; width: 200px;
+        }
+        .btn-filter {
+            margin-left: auto; border: 1.5px solid #e5e7eb;
+            border-radius: 8px; padding: 7px 16px;
+            font-size: 13px; background: #fff; cursor: pointer;
+            display: flex; align-items: center; gap: 6px;
+        }
+
+        /* ── APPOINTMENT TABLE ── */
+        .appt-table { width: 100%; border-collapse: collapse; }
+        .appt-table th {
+            font-size: 12px; font-weight: 700; color: #6b7280;
+            text-transform: uppercase; letter-spacing: 0.05em;
+            padding: 10px 24px; background: #f9fafb;
+            border-bottom: 1px solid #f3f4f6; text-align: left;
+        }
+        .appt-table td {
+            padding: 14px 24px; font-size: 13.5px;
+            border-bottom: 1px solid #f9fafb; vertical-align: middle;
+        }
+        .appt-table tr:last-child td { border-bottom: none; }
+        .appt-table tr:hover td { background: #fafafa; }
+
+        /* Status badges */
+        .badge-status {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 4px 12px; border-radius: 20px;
+            font-size: 12px; font-weight: 600;
+        }
+        .badge-pending   { background: #fffbeb; color: #d97706; }
+        .badge-confirmed { background: #eff6ff; color: #3b82f6; }
+        .badge-completed { background: #f0fdf4; color: #16a34a; }
+        .badge-cancelled { background: #fef2f2; color: #dc2626; }
+
+        /* Category badge */
+        .badge-cat {
+            display: inline-block; padding: 2px 8px;
+            border-radius: 6px; font-size: 11px; font-weight: 600;
+        }
+        .cat-normal   { background: #f1f5f9; color: #475569; }
+        .cat-followup { background: #fdf4ff; color: #9333ea; }
+
+        /* Doctor chip */
+        .doctor-chip {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-size: 13px; font-weight: 500; color: #374151;
+        }
+        .doctor-chip .dot {
+            width: 28px; height: 28px; border-radius: 50%;
+            background: linear-gradient(135deg, #6366f1, #818cf8);
+            display: flex; align-items: center; justify-content: center;
+            color: #fff; font-size: 11px; font-weight: 700; flex-shrink: 0;
+        }
+
+        .empty-state { text-align: center; padding: 60px 20px; color: #9ca3af; }
+        .empty-state i { font-size: 36px; margin-bottom: 12px; display: block; }
+
+        /* ── FOOTER ── */
+        .appt-footer {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 24px; font-size: 13px; color: #6b7280;
+            border-top: 1px solid #f3f4f6;
+        }
+        .pagination-btn {
+            width: 32px; height: 32px; border-radius: 8px;
+            border: 1.5px solid #e5e7eb; background: #fff;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 13px; cursor: pointer; color: #374151;
+        }
+        .pagination-btn.active { background: #3b82f6; color: #fff; border-color: #3b82f6; }
+
+        /* ── MEDICAL RECORD PREVIEW ── */
+        .record-box {
+            background: #f8fafc; border: 1.5px solid #e2e8f0;
+            border-radius: 10px; padding: 12px 16px;
+            font-size: 13px; margin-top: 6px;
+        }
+        .record-tag {
+            display: inline-block; background: #eef2ff; color: #6366f1;
+            font-size: 11px; font-weight: 600; padding: 2px 8px;
+            border-radius: 6px; margin-right: 4px; margin-bottom: 4px;
+        }
+    </style>
+</head>
+<body>
+<div class="container-fluid py-4 px-4">
+
+    <!-- ── HEADER ── -->
+    <div class="header-card mb-4">
+        <div class="bg-shape"></div>
+        <div class="bg-shape2"></div>
+
+        <img src="https://via.placeholder.com/90x90?text=PT"
+             class="patient-avatar" alt="Patient">
+
+        <div style="z-index:1">
+            <div class="patient-id"
+                 th:text="${patient != null ? '#PT' + patient.id : '#PT0000'}"></div>
+            <div class="patient-name"
+                 th:text="${patient != null ? patient.firstName + ' ' + patient.lastName : 'Unknown Patient'}"></div>
+            <div class="patient-address"
+                 th:text="${patient != null
+                    ? (patient.address1 != null ? patient.address1 : '')
+                    + (patient.city    != null ? ', ' + patient.city    : '')
+                    + (patient.state   != null ? ', ' + patient.state   : '')
+                    + (patient.pincode != null ? ' '  + patient.pincode : '') : ''}">
+            </div>
+            <div class="patient-meta">
+                <i class="fas fa-phone"></i> Phone :
+                <span th:text="${patient != null ? patient.phone : 'N/A'}"></span>
+                &nbsp;&nbsp;
+                <i class="fas fa-user-md"></i> Primary Doctor :
+                <span th:text="${patient != null ? patient.primaryDoctor : 'N/A'}"></span>
+            </div>
+        </div>
+
+        <div class="header-actions">
+            <div class="btn-icon"><i class="fas fa-phone"></i></div>
+            <div class="btn-icon"><i class="fas fa-comment"></i></div>
+            <div class="btn-icon"><i class="fas fa-video"></i></div>
+        </div>
+        <a th:href="@{/book-appointment}" class="btn-book">
+            <i class="fas fa-calendar-plus"></i> Book Appointment
+        </a>
+    </div>
+
+    <!-- ── ABOUT + VITAL SIGNS ── -->
+    <div class="row g-3 mb-4">
+        <div class="col-lg-5">
+            <div class="info-card">
+                <h6><i class="fas fa-user"></i> About</h6>
+                <div class="row">
+                    <div class="col-6">
+                        <div class="info-row">
+                            <div class="info-icon"><i class="fas fa-calendar"></i></div>
+                            <div>
+                                <div class="info-label">DOB</div>
+                                <div class="info-value" th:text="${patient != null ? patient.dob : 'N/A'}"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="info-row">
+                            <div class="info-icon"><i class="fas fa-tint"></i></div>
+                            <div>
+                                <div class="info-label">Blood Group</div>
+                                <div class="info-value" th:text="${patient != null ? patient.bloodGroup : 'N/A'}"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="info-row">
+                            <div class="info-icon"><i class="fas fa-venus-mars"></i></div>
+                            <div>
+                                <div class="info-label">Gender</div>
+                                <div class="info-value" th:text="${patient != null ? patient.gender : 'N/A'}"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="info-row">
+                            <div class="info-icon"><i class="fas fa-envelope"></i></div>
+                            <div>
+                                <div class="info-label">Email</div>
+                                <div class="info-value" th:text="${patient != null ? patient.email : 'N/A'}"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="info-card">
+                <h6><i class="fas fa-heartbeat"></i> Vital Signs</h6>
+                <div class="row g-2">
+                    <div class="col-4">
+                        <div class="vital-item">
+                            <div class="vital-icon" style="background:#fef3c7">
+                                <i class="fas fa-heart" style="color:#f59e0b"></i>
+                            </div>
+                            <div>
+                                <div class="vital-label">Blood Pressure</div>
+                                <div class="vital-value green">100/67 mmHg</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="vital-item">
+                            <div class="vital-icon" style="background:#fee2e2">
+                                <i class="fas fa-stethoscope" style="color:#ef4444"></i>
+                            </div>
+                            <div>
+                                <div class="vital-label">Heart Rate</div>
+                                <div class="vital-value red">89 Bpm</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="vital-item">
+                            <div class="vital-icon" style="background:#d1fae5">
+                                <i class="fas fa-lungs" style="color:#10b981"></i>
+                            </div>
+                            <div>
+                                <div class="vital-label">SPO2</div>
+                                <div class="vital-value green">98 %</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="vital-item">
+                            <div class="vital-icon" style="background:#e0f2fe">
+                                <i class="fas fa-thermometer-half" style="color:#0ea5e9"></i>
+                            </div>
+                            <div>
+                                <div class="vital-label">Temperature</div>
+                                <div class="vital-value green">101 C</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="vital-item">
+                            <div class="vital-icon" style="background:#fee2e2">
+                                <i class="fas fa-wind" style="color:#ef4444"></i>
+                            </div>
+                            <div>
+                                <div class="vital-label">Respiratory rate</div>
+                                <div class="vital-value red">24 rpm</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="vital-item">
+                            <div class="vital-icon" style="background:#d1fae5">
+                                <i class="fas fa-weight" style="color:#10b981"></i>
+                            </div>
+                            <div>
+                                <div class="vital-label">Weight</div>
+                                <div class="vital-value green">100 kg</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── TABS ── -->
+    <div class="tab-section">
+        <div class="tab-header">
+            <button class="tab-btn active" onclick="switchTab('appointments', this)">
+                Appointments
+                <span th:if="${appointments != null}"
+                      style="margin-left:6px;background:#eff6ff;color:#3b82f6;font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px;"
+                      th:text="${#lists.size(appointments)}">0</span>
+            </button>
+            <button class="tab-btn" onclick="switchTab('transactions', this)">Transactions</button>
+        </div>
+
+        <!-- ── TAB: APPOINTMENTS ── -->
+        <div id="tab-appointments" class="tab-content active">
+
+            <div class="appt-toolbar">
+                <input class="appt-search" type="text" placeholder="Tìm kiếm..." id="searchInput" onkeyup="filterTable()">
+                <button class="btn-filter">
+                    <i class="fas fa-filter"></i> Filter
+                </button>
+            </div>
+
+            <!-- Empty state -->
+            <div th:if="${appointments == null or #lists.isEmpty(appointments)}" class="empty-state">
+                <i class="fas fa-calendar-times"></i>
+                <p>Chưa có lịch khám nào.<br>
+                    <small>Nhấn "Book Appointment" để đặt lịch cho bệnh nhân này.</small>
+                </p>
+            </div>
+
+            <!-- Table -->
+            <div th:if="${appointments != null and !#lists.isEmpty(appointments)}">
+                <table class="appt-table" id="apptTable">
+                    <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Ngày & Giờ</th>
+                        <th>Bác sĩ</th>
+                        <th>Lý do</th>
+                        <th>Loại</th>
+                        <th>Trạng thái</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="appt, stat : ${appointments}">
+                        <!-- STT -->
+                        <td style="color:#9ca3af;font-size:12px;" th:text="${stat.index + 1}">1</td>
+
+                        <!-- Ngày giờ -->
+                        <td>
+                            <div style="font-weight:600;color:#111827;" th:text="${appt.appointmentDate}">--</div>
+                            <div style="font-size:12px;color:#9ca3af;" th:text="${appt.appointmentTime}">--</div>
+                        </td>
+
+                        <!-- Bác sĩ -->
+                        <td>
+                            <div class="doctor-chip">
+                                <div class="dot"
+                                     th:text="${appt.doctor != null and appt.doctor.name != null
+                                            ? #strings.substring(appt.doctor.name, 0, 1) : 'D'}">D</div>
+                                <div>
+                                    <div th:text="${appt.doctor != null ? appt.doctor.name : 'N/A'}">--</div>
+                                    <div style="font-size:11px;color:#9ca3af;"
+                                         th:text="${appt.doctor != null ? appt.doctor.department : ''}">--</div>
+                                </div>
+                            </div>
+                        </td>
+
+                        <!-- Lý do -->
+                        <td style="max-width:180px;">
+                            <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
+                                 th:text="${appt.reason ?: 'Không ghi rõ'}">--</div>
+                            <div th:if="${appt.notes != null and !#strings.isEmpty(appt.notes)}"
+                                 style="font-size:11px;color:#9ca3af;margin-top:2px;"
+                                 th:text="${appt.notes}">--</div>
+                        </td>
+
+                        <!-- Loại -->
+                        <td>
+                                <span th:classappend="${'Follow-up'.equals(appt.appointmentCategory) ? 'cat-followup' : 'cat-normal'}"
+                                      class="badge-cat"
+                                      th:text="${'Follow-up'.equals(appt.appointmentCategory) ? 'Tái khám' : 'Thường'}">
+                                </span>
+                        </td>
+
+                        <!-- Trạng thái -->
+                        <td>
+                                <span th:switch="${appt.status}">
+                                    <span th:case="'Pending'"
+                                          class="badge-status badge-pending">
+                                        <i class="fas fa-clock" style="font-size:10px;"></i> Chờ xác nhận
+                                    </span>
+                                    <span th:case="'Confirmed'"
+                                          class="badge-status badge-confirmed">
+                                        <i class="fas fa-check" style="font-size:10px;"></i> Đã xác nhận
+                                    </span>
+                                    <span th:case="'Completed'"
+                                          class="badge-status badge-completed">
+                                        <i class="fas fa-check-double" style="font-size:10px;"></i> Đã khám
+                                    </span>
+                                    <span th:case="'Cancelled'"
+                                          class="badge-status badge-cancelled">
+                                        <i class="fas fa-times" style="font-size:10px;"></i> Đã huỷ
+                                    </span>
+                                    <span th:case="*" class="badge-status" style="background:#f1f5f9;color:#475569;"
+                                          th:text="${appt.status}">--</span>
+                                </span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+
+                <div class="appt-footer">
+                    <div style="font-size:13px;color:#6b7280;">
+                        Tổng cộng
+                        <strong th:text="${#lists.size(appointments)}">0</strong>
+                        lịch khám
+                    </div>
+                    <div style="display:flex;gap:4px;align-items:center;">
+                        <button class="pagination-btn"><i class="fas fa-chevron-left"></i></button>
+                        <button class="pagination-btn active">1</button>
+                        <button class="pagination-btn"><i class="fas fa-chevron-right"></i></button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+        <!-- /tab appointments -->
+
+        <!-- ── TAB: TRANSACTIONS ── -->
+        <div id="tab-transactions" class="tab-content">
+            <div class="empty-state">
+                <i class="fas fa-receipt"></i>
+                <p>Chưa có giao dịch nào.<br>
+                    <small>Giao dịch thanh toán sẽ hiển thị ở đây.</small>
+                </p>
+            </div>
+        </div>
+
+    </div>
+    <!-- /tab-section -->
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // ── Tab switching ──
+    function switchTab(name, btn) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('tab-' + name).classList.add('active');
+        btn.classList.add('active');
+    }
+
+    // ── Tìm kiếm trong bảng ──
+    function filterTable() {
+        const val = document.getElementById('searchInput').value.toLowerCase();
+        const rows = document.querySelectorAll('#apptTable tbody tr');
+        rows.forEach(row => {
+            row.style.display = row.textContent.toLowerCase().includes(val) ? '' : 'none';
+        });
+    }
+</script>
+</body>
+</html>

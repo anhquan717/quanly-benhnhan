@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Đặt lịch hẹn</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+
+        .card { background: #fff; border-radius: 16px; box-shadow: 0 4px 24px rgba(0,0,0,0.08); width: 100%; max-width: 680px; overflow: hidden; }
+        .card-header { background: linear-gradient(135deg, #2563eb, #1d4ed8); padding: 28px 32px; color: white; }
+        .card-header h2 { font-size: 22px; font-weight: 700; }
+        .card-header p { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+        .card-body { padding: 32px; }
+
+        .section-title { font-size: 13px; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; margin-top: 24px; }
+        .section-title:first-child { margin-top: 0; }
+
+        .form-group { margin-bottom: 16px; }
+        label { display: block; font-size: 14px; font-weight: 500; color: #374151; margin-bottom: 6px; }
+        label span.req { color: #ef4444; margin-left: 2px; }
+
+        select, input[type="date"], textarea, input[type="text"] {
+            width: 100%; padding: 10px 14px; border: 1.5px solid #d1d5db; border-radius: 8px;
+            font-size: 14px; color: #111827; background: #fff; outline: none; transition: border 0.2s;
+        }
+        select:focus, input:focus, textarea:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+
+        .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+        /* Filter chuyên khoa */
+        .dept-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+        .dept-btn { padding: 6px 14px; border-radius: 20px; border: 1.5px solid #d1d5db; background: #fff; font-size: 13px; cursor: pointer; color: #374151; transition: all 0.2s; }
+        .dept-btn:hover { border-color: #2563eb; color: #2563eb; }
+        .dept-btn.active { background: #2563eb; border-color: #2563eb; color: #fff; }
+
+        /* Doctor card */
+        .doctor-select-wrapper { position: relative; }
+        #doctorInfo { margin-top: 10px; background: #f0f9ff; border: 1.5px solid #bae6fd; border-radius: 10px; padding: 12px 16px; display: none; }
+        #doctorInfo .doc-name { font-weight: 600; color: #0369a1; font-size: 15px; }
+        #doctorInfo .doc-meta { font-size: 13px; color: #4b5563; margin-top: 4px; display: flex; gap: 16px; flex-wrap: wrap; }
+        #doctorInfo .doc-meta span { display: flex; align-items: center; gap: 4px; }
+
+        /* Time slots */
+        .slots-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+        .slot-btn { padding: 7px 16px; border-radius: 8px; border: 1.5px solid #d1d5db; background: #fff; font-size: 13px; cursor: pointer; font-weight: 500; transition: all 0.2s; color: #374151; }
+        .slot-btn:hover:not(.full):not(.selected) { border-color: #2563eb; color: #2563eb; }
+        .slot-btn.selected { background: #2563eb; border-color: #2563eb; color: #fff; }
+        .slot-btn.full { background: #f3f4f6; color: #9ca3af; cursor: not-allowed; text-decoration: line-through; border-color: #e5e7eb; }
+        #slotsPlaceholder { font-size: 13px; color: #9ca3af; padding: 8px 0; }
+
+        /* Appointment type */
+        .type-group { display: flex; gap: 12px; }
+        .type-radio { flex: 1; }
+        .type-radio input { display: none; }
+        .type-radio label { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px; border: 1.5px solid #d1d5db; border-radius: 8px; cursor: pointer; font-size: 14px; transition: all 0.2s; font-weight: 500; }
+        .type-radio input:checked + label { border-color: #2563eb; background: #eff6ff; color: #2563eb; }
+
+        textarea { resize: vertical; min-height: 90px; }
+
+        /* Error */
+        .err { color: #ef4444; font-size: 12px; margin-top: 4px; display: none; }
+        .form-group.invalid select, .form-group.invalid input, .form-group.invalid textarea { border-color: #ef4444; }
+
+        /* Buttons */
+        .btn-row { display: flex; gap: 12px; margin-top: 28px; }
+        .btn-primary { flex: 1; padding: 12px; background: #2563eb; color: white; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+        .btn-primary:hover { background: #1d4ed8; }
+        .btn-secondary { padding: 12px 24px; background: #f3f4f6; color: #374151; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; }
+        .btn-secondary:hover { background: #e5e7eb; }
+
+        .loading { display: none; text-align: center; padding: 12px; color: #6b7280; font-size: 13px; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="card-header">
+        <h2>🏥 Đặt lịch hẹn khám</h2>
+        <p>Điền đầy đủ thông tin để đặt lịch khám bệnh</p>
+    </div>
+    <div class="card-body">
+
+        <!-- ① CHỌN BỆNH NHÂN -->
+        <div class="section-title">👤 Thông tin bệnh nhân</div>
+        <div class="form-group" id="grpPatient">
+            <label>Bệnh nhân <span class="req">*</span></label>
+            <select id="patientId">
+                <option value="">-- Chọn bệnh nhân --</option>
+                <option th:each="p : ${patients}"
+                        th:value="${p.id}"
+                        th:text="${p.firstName + ' ' + p.lastName}"/>
+            </select>
+            <div class="err" id="errPatient">Vui lòng chọn bệnh nhân</div>
+        </div>
+
+        <!-- ② CHỌN BÁC SĨ -->
+        <div class="section-title">👨‍⚕️ Chọn bác sĩ</div>
+
+        <!-- Filter chuyên khoa -->
+        <div class="dept-filters" id="deptFilters">
+            <button class="dept-btn active" onclick="filterDept('')">Tất cả</button>
+        </div>
+
+        <div class="form-group" id="grpDoctor">
+            <label>Bác sĩ <span class="req">*</span></label>
+            <div class="doctor-select-wrapper">
+                <select id="doctorId" onchange="onDoctorChange()">
+                    <option value="">-- Chọn bác sĩ --</option>
+                </select>
+                <div id="doctorInfo">
+                    <div class="doc-name" id="docName"></div>
+                    <div class="doc-meta">
+                        <span id="docDept"></span>
+                        <span id="docFee"></span>
+                        <span id="docDuration"></span>
+                        <span id="docType"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="err" id="errDoctor">Vui lòng chọn bác sĩ</div>
+        </div>
+
+        <!-- ③ NGÀY & GIỜ -->
+        <div class="section-title">📅 Ngày & Giờ khám</div>
+        <div class="row-2">
+            <div class="form-group" id="grpDate">
+                <label>Ngày khám <span class="req">*</span></label>
+                <input type="date" id="appointmentDate" onchange="onDateChange()"/>
+                <div class="err" id="errDate">Vui lòng chọn ngày khám</div>
+            </div>
+            <div class="form-group" id="grpTime">
+                <label>Giờ khám <span class="req">*</span></label>
+                <input type="hidden" id="appointmentTime" />
+                <div class="slots-grid" id="slotsGrid">
+                    <span id="slotsPlaceholder">Chọn bác sĩ và ngày để xem slot trống</span>
+                </div>
+                <div class="err" id="errTime">Vui lòng chọn giờ khám</div>
+            </div>
+        </div>
+
+        <!-- ④ HÌNH THỨC KHÁM -->
+        <div class="section-title">🏥 Hình thức khám</div>
+        <div class="form-group">
+            <div class="type-group">
+                <div class="type-radio">
+                    <input type="radio" name="visitType" id="typeInPerson" value="In-Person" checked/>
+                    <label for="typeInPerson">🏥 Trực tiếp</label>
+                </div>
+                <div class="type-radio">
+                    <input type="radio" name="visitType" id="typeOnline" value="Online"/>
+                    <label for="typeOnline">💻 Online</label>
+                </div>
+            </div>
+        </div>
+
+        <!-- ⑤ LÝ DO & GHI CHÚ -->
+        <div class="section-title">📝 Triệu chứng & Ghi chú</div>
+        <div class="form-group" id="grpReason">
+            <label>Lý do khám / Triệu chứng <span class="req">*</span></label>
+            <textarea id="reason" placeholder="Ví dụ: Đau đầu, ho sốt, tái khám..."></textarea>
+            <div class="err" id="errReason">Vui lòng nhập lý do khám</div>
+        </div>
+        <div class="form-group">
+            <label>Ghi chú thêm <span style="color:#9ca3af;font-weight:400">(tuỳ chọn)</span></label>
+            <textarea id="notes" placeholder="Ví dụ: Cần khám buổi sáng, đã từng khám bác sĩ này..."></textarea>
+        </div>
+
+        <!-- BUTTONS -->
+        <div class="btn-row">
+            <button class="btn-secondary" onclick="history.back()">❌ Huỷ</button>
+            <button class="btn-primary" onclick="submitBooking()">✅ Đặt lịch</button>
+        </div>
+        <div class="loading" id="loading">⏳ Đang xử lý...</div>
+    </div>
+</div>
+
+<script>
+    // ── State ──
+    let allDoctors = [];
+    let currentDoctor = null;
+    let selectedTime = null;
+
+    // ── Khởi tạo ──
+    document.addEventListener('DOMContentLoaded', () => {
+        // Set min date = hôm nay
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('appointmentDate').min = today;
+        loadDoctors('');
+    });
+
+    // ── Load bác sĩ theo department ──
+    function loadDoctors(dept) {
+        fetch('/doctors/by-department?department=' + encodeURIComponent(dept))
+            .then(r => r.json())
+            .then(doctors => {
+                allDoctors = doctors;
+
+                // Build department filter buttons (chỉ lần đầu)
+                if (document.querySelectorAll('.dept-btn').length === 1) {
+                    const depts = [...new Set(doctors.map(d => d.department).filter(Boolean))];
+                    const container = document.getElementById('deptFilters');
+                    depts.forEach(d => {
+                        const btn = document.createElement('button');
+                        btn.className = 'dept-btn';
+                        btn.textContent = d;
+                        btn.onclick = () => filterDept(d);
+                        container.appendChild(btn);
+                    });
+                }
+
+                // Populate dropdown
+                const sel = document.getElementById('doctorId');
+                sel.innerHTML = '<option value="">-- Chọn bác sĩ --</option>';
+                doctors.forEach(d => {
+                    const opt = document.createElement('option');
+                    opt.value = d.id;
+                    opt.textContent = d.name + (d.department ? ' — ' + d.department : '');
+                    sel.appendChild(opt);
+                });
+
+                // Reset doctor info
+                document.getElementById('doctorInfo').style.display = 'none';
+                currentDoctor = null;
+                resetSlots();
+            });
+    }
+
+    function filterDept(dept) {
+        document.querySelectorAll('.dept-btn').forEach(b => b.classList.remove('active'));
+        event.target.classList.add('active');
+        loadDoctors(dept);
+    }
+
+    // ── Khi chọn bác sĩ ──
+    function onDoctorChange() {
+        const id = document.getElementById('doctorId').value;
+        if (!id) {
+            document.getElementById('doctorInfo').style.display = 'none';
+            currentDoctor = null;
+            resetSlots();
+            return;
+        }
+        currentDoctor = allDoctors.find(d => d.id == id);
+        if (!currentDoctor) return;
+
+        // Hiển thị info card
+        document.getElementById('docName').textContent = '👨‍⚕️ ' + currentDoctor.name;
+        document.getElementById('docDept').textContent = currentDoctor.department ? '🏷 ' + currentDoctor.department : '';
+        document.getElementById('docFee').textContent = currentDoctor.consultationFee ? '💰 ' + currentDoctor.consultationFee.toLocaleString('vi-VN') + ' đ' : '';
+        document.getElementById('docDuration').textContent = currentDoctor.appointmentDuration ? '⏱ ' + currentDoctor.appointmentDuration + ' phút/slot' : '';
+        document.getElementById('docType').textContent = currentDoctor.appointmentType ? '📋 ' + currentDoctor.appointmentType : '';
+        document.getElementById('doctorInfo').style.display = 'block';
+
+        // Set max date theo advanceBookingDays
+        const today = new Date();
+        const maxDays = currentDoctor.advanceBookingDays || 30;
+        const maxDate = new Date(today);
+        maxDate.setDate(today.getDate() + maxDays);
+        document.getElementById('appointmentDate').max = maxDate.toISOString().split('T')[0];
+
+        // Load slots nếu đã có ngày
+        const date = document.getElementById('appointmentDate').value;
+        if (date) loadSlots(id, date);
+        else resetSlots();
+    }
+
+    // ── Khi chọn ngày ──
+    function onDateChange() {
+        const doctorId = document.getElementById('doctorId').value;
+        const date = document.getElementById('appointmentDate').value;
+        if (doctorId && date) loadSlots(doctorId, date);
+        else resetSlots();
+    }
+
+    // ── Generate time slots dựa vào duration ──
+    function generateSlots(duration) {
+        const slots = [];
+        const start = 8 * 60;  // 08:00
+        const end   = 17 * 60; // 17:00
+        for (let m = start; m < end; m += duration) {
+            const h = String(Math.floor(m / 60)).padStart(2, '0');
+            const min = String(m % 60).padStart(2, '0');
+            slots.push(h + ':' + min);
+        }
+        return slots;
+    }
+
+    // ── Load slots và kiểm tra full ──
+    function loadSlots(doctorId, date) {
+        document.getElementById('slotsPlaceholder').textContent = 'Đang tải...';
+        document.getElementById('slotsGrid').innerHTML = '<span id="slotsPlaceholder">Đang tải...</span>';
+        selectedTime = null;
+        document.getElementById('appointmentTime').value = '';
+
+        fetch(`/appointments/booked-slots?doctorId=${doctorId}&date=${date}`)
+            .then(r => r.json())
+            .then(data => {
+                const duration = data.duration || 30;
+                const fullSlots = data.fullSlots || [];
+                const allSlots = generateSlots(duration);
+
+                const grid = document.getElementById('slotsGrid');
+                grid.innerHTML = '';
+
+                allSlots.forEach(time => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.textContent = time;
+                    btn.className = 'slot-btn' + (fullSlots.includes(time) ? ' full' : '');
+                    if (!fullSlots.includes(time)) {
+                        btn.onclick = () => selectSlot(time, btn);
+                    }
+                    grid.appendChild(btn);
+                });
+            })
+            .catch(() => {
+                document.getElementById('slotsGrid').innerHTML = '<span style="color:#ef4444;font-size:13px">Không thể tải slot, vui lòng thử lại.</span>';
+            });
+    }
+
+    function selectSlot(time, btn) {
+        document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedTime = time;
+        document.getElementById('appointmentTime').value = time;
+        clearError('grpTime');
+    }
+
+    function resetSlots() {
+        selectedTime = null;
+        document.getElementById('appointmentTime').value = '';
+        document.getElementById('slotsGrid').innerHTML = '<span id="slotsPlaceholder">Chọn bác sĩ và ngày để xem slot trống</span>';
+    }
+
+    // ── Validate ──
+    function validate() {
+        let ok = true;
+        const checks = [
+            { id: 'patientId',       grp: 'grpPatient', err: 'errPatient', check: v => v !== '' },
+            { id: 'doctorId',        grp: 'grpDoctor',  err: 'errDoctor',  check: v => v !== '' },
+            { id: 'appointmentDate', grp: 'grpDate',    err: 'errDate',    check: v => v !== '' },
+            { id: 'reason',          grp: 'grpReason',  err: 'errReason',  check: v => v.trim() !== '' },
+        ];
+        checks.forEach(c => {
+            const val = document.getElementById(c.id).value;
+            if (!c.check(val)) { showError(c.grp, c.err); ok = false; }
+            else clearError(c.grp);
+        });
+        // Kiểm tra slot
+        if (!selectedTime) { showError('grpTime', 'errTime'); ok = false; }
+        else clearError('grpTime');
+        return ok;
+    }
+
+    function showError(grp, err) {
+        document.getElementById(grp).classList.add('invalid');
+        document.getElementById(err).style.display = 'block';
+    }
+    function clearError(grp) {
+        const g = document.getElementById(grp);
+        if (g) { g.classList.remove('invalid'); }
+        // Tắt tất cả err trong grp
+        const errs = document.querySelectorAll('#' + grp + ' .err');
+        errs.forEach(e => e.style.display = 'none');
+    }
+
+    // ── Submit ──
+    function submitBooking() {
+        if (!validate()) return;
+
+        const visitType = document.querySelector('input[name="visitType"]:checked').value;
+        const body = {
+            patientId:       document.getElementById('patientId').value,
+            doctorId:        document.getElementById('doctorId').value,
+            appointmentDate: document.getElementById('appointmentDate').value,
+            appointmentTime: selectedTime,
+            reason:          document.getElementById('reason').value.trim(),
+            notes:           document.getElementById('notes').value.trim(),
+            visitType:       visitType
+        };
+
+        document.getElementById('loading').style.display = 'block';
+        document.querySelector('.btn-primary').disabled = true;
+
+        fetch('/appointments', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        })
+        .then(r => {
+            if (!r.ok) throw new Error();
+            return r.json();
+        })
+        .then(async () => {
+            alert('✅ Đặt lịch thành công! Trạng thái: Đang chờ xác nhận (Pending)');
+            // Redirect theo role
+            try {
+                const meRes  = await fetch('/api/me');
+                const meData = await meRes.json();
+                if (meData.role === 'PATIENT') {
+                    window.location.href = '/patient-dashboard';
+                } else {
+                    window.location.href = '/appointments';
+                }
+            } catch(e) {
+                window.location.href = '/appointments';
+            }
+        })
+        .catch(() => {
+            alert('❌ Có lỗi xảy ra, vui lòng thử lại!');
+            document.getElementById('loading').style.display = 'none';
+            document.querySelector('.btn-primary').disabled = false;
+        });
+    }
+</script>
+</body>
+</html>
