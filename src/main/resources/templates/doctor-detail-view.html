@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${doctor != null ? doctor.name : 'Doctor Detail'}">Doctor Detail</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background: #f4f6fa; font-family: 'Segoe UI', sans-serif; }
+
+        .header-card {
+            background: #fff; border-radius: 14px; padding: 24px 28px;
+            display: flex; align-items: center; gap: 20px;
+            position: relative; overflow: hidden;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+        }
+        .header-card .bg-shape {
+            position: absolute; right: 160px; top: 0;
+            width: 220px; height: 100%;
+            background: linear-gradient(135deg, #6c63ff22, #06b6d422);
+            clip-path: polygon(30% 0%, 100% 0%, 100% 100%, 0% 100%);
+        }
+        .header-card .bg-shape2 {
+            position: absolute; right: 0; top: 0;
+            width: 160px; height: 100%;
+            background: linear-gradient(135deg, #3b82f633, #06b6d433);
+            clip-path: polygon(40% 0%, 100% 0%, 100% 100%, 0% 100%);
+        }
+        .doctor-avatar {
+            width: 90px; height: 90px; border-radius: 12px;
+            flex-shrink: 0; background: #e5e7eb;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 36px; color: #9ca3af;
+        }
+        .doctor-id { color: #6c63ff; font-size: 13px; font-weight: 600; }
+        .doctor-name { font-size: 22px; font-weight: 700; margin: 2px 0 4px; }
+        .badge-dept {
+            display: inline-block; background: #eff6ff; color: #3b82f6;
+            border-radius: 6px; padding: 2px 10px;
+            font-size: 12px; font-weight: 600; margin-left: 8px; vertical-align: middle;
+        }
+        .doctor-edu { color: #6b7280; font-size: 13px; margin-bottom: 4px; }
+        .doctor-clinic { color: #6b7280; font-size: 13px; }
+        .doctor-clinic i { margin-right: 4px; }
+        .badge-available {
+            display: inline-block; background: #d1fae5; color: #059669;
+            border-radius: 20px; padding: 2px 12px;
+            font-size: 12px; font-weight: 600; margin-left: 8px;
+        }
+        .badge-available::before { content: '●'; margin-right: 4px; font-size: 10px; }
+
+        .header-right {
+            position: absolute; right: 28px; top: 20px;
+            text-align: right; z-index: 2;
+        }
+        .consult-label { font-size: 12px; color: #9ca3af; }
+        .consult-fee { font-size: 22px; font-weight: 800; color: #111827; }
+        .consult-fee span { font-size: 13px; color: #6b7280; font-weight: 400; }
+
+        .btn-book {
+            background: #1e3a5f; color: #fff; border: none;
+            border-radius: 8px; padding: 9px 18px; font-size: 14px;
+            font-weight: 500; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn-book:hover { background: #162d4a; }
+        .btn-edit {
+            background: #f3f4f6; color: #374151;
+            border: 1.5px solid #e5e7eb; border-radius: 8px;
+            padding: 9px 16px; font-size: 14px; font-weight: 500;
+            text-decoration: none;
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn-edit:hover { background: #e5e7eb; color: #111827; }
+
+        .info-card {
+            background: #fff; border-radius: 14px; padding: 20px 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06); height: 100%;
+        }
+        .info-card h6 { font-size: 15px; font-weight: 700; margin-bottom: 18px; color: #111827; }
+        .info-label { font-size: 12px; color: #9ca3af; margin-bottom: 2px; }
+        .info-value { font-size: 14px; color: #111827; font-weight: 500; }
+        .info-row { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 16px; }
+        .info-row .info-icon {
+            width: 32px; height: 32px; border-radius: 8px; background: #f3f4f6;
+            display: flex; align-items: center; justify-content: center;
+            color: #6b7280; font-size: 13px; flex-shrink: 0;
+        }
+
+        .avail-card {
+            background: #fff; border-radius: 14px; padding: 20px 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+        .avail-card h6 { font-size: 15px; font-weight: 700; margin-bottom: 16px; color: #111827; }
+        .day-tabs-avail {
+            display: flex; gap: 0; border-bottom: 2px solid #e5e7eb; margin-bottom: 16px;
+        }
+        .day-tab-avail {
+            padding: 10px 18px; font-size: 14px; font-weight: 500;
+            color: #6b7280; border: none; background: none;
+            cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px;
+        }
+        .day-tab-avail.active { color: #3b82f6; border-bottom-color: #3b82f6; font-weight: 600; }
+        .time-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+        .time-slot {
+            background: #f9fafb; border: 1.5px solid #e5e7eb;
+            border-radius: 8px; padding: 10px 16px;
+            font-size: 13px; font-weight: 500; color: #374151;
+        }
+
+        .bio-card {
+            background: #fff; border-radius: 14px; padding: 20px 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+        .bio-card h6 { font-size: 15px; font-weight: 700; margin-bottom: 12px; color: #111827; }
+        .bio-text { font-size: 14px; color: #6b7280; line-height: 1.7; }
+        .see-more {
+            color: #3b82f6; font-size: 13px; font-weight: 600;
+            cursor: pointer; background: none; border: none; padding: 0; margin-top: 6px;
+        }
+
+        .edu-card {
+            background: #fff; border-radius: 14px; padding: 20px 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+        .edu-card h6 { font-size: 15px; font-weight: 700; margin-bottom: 16px; color: #111827; }
+        .edu-item { display: flex; gap: 12px; margin-bottom: 14px; align-items: flex-start; }
+        .edu-dot { width: 10px; height: 10px; border-radius: 50%; background: #3b82f6; margin-top: 5px; flex-shrink: 0; }
+        .edu-degree { font-size: 14px; font-weight: 700; color: #111827; }
+        .edu-period { font-size: 13px; color: #9ca3af; margin-top: 2px; }
+
+        .awards-card {
+            background: #fff; border-radius: 14px; padding: 20px 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+        .awards-card h6 { font-size: 15px; font-weight: 700; margin-bottom: 16px; color: #111827; }
+        .award-item { display: flex; gap: 10px; margin-bottom: 16px; align-items: flex-start; }
+        .award-icon { color: #f59e0b; font-size: 16px; margin-top: 1px; }
+        .award-name { font-size: 14px; font-weight: 700; color: #111827; }
+        .cert-icon { color: #6b7280; font-size: 16px; margin-top: 1px; }
+    </style>
+</head>
+<body>
+<div class="container-fluid py-4 px-4">
+
+    <!-- ── HEADER ── -->
+    <div class="header-card mb-4">
+        <div class="bg-shape"></div>
+        <div class="bg-shape2"></div>
+
+        <div class="doctor-avatar">
+            <i class="fas fa-user-md"></i>
+        </div>
+
+        <div style="z-index:1">
+            <div class="doctor-id" th:text="${doctor != null ? '#DT' + doctor.id : '#DT0000'}"></div>
+            <div class="doctor-name">
+                <span th:text="${doctor != null ? 'Dr. ' + doctor.name : 'Unknown Doctor'}"></span>
+                <span class="badge-dept" th:text="${doctor != null ? doctor.department : 'N/A'}"></span>
+            </div>
+            <div class="doctor-edu" th:text="${doctor != null ? doctor.designation : ''}"></div>
+            <div class="doctor-clinic">
+                <i class="fas fa-hospital"></i>
+                <span>Clinic : Downtown Medical Clinic</span>
+                <span class="badge-available">Available</span>
+            </div>
+        </div>
+
+        <!-- Right: Fee + Buttons -->
+        <div class="header-right">
+            <div class="consult-label">Consultation Charge</div>
+            <div class="consult-fee">
+                $<span th:text="${doctor != null and doctor.consultationFee != null ? doctor.consultationFee : '0'}"></span>
+                <span>/ <span th:text="${doctor != null and doctor.appointmentDuration != null ? doctor.appointmentDuration : '30'}"></span> Min</span>
+            </div>
+            <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;">
+                <a th:href="@{/edit-doctor(id=${doctor != null ? doctor.id : ''})}" class="btn-edit">
+                    <i class="fas fa-edit"></i> Chỉnh sửa
+                </a>
+                <button class="btn-book">
+                    <i class="fas fa-calendar-check"></i> Book Appointment
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── AVAILABILITY + ABOUT ── -->
+    <div class="row g-3 mb-3" style="align-items: flex-start;">
+        <div class="col-lg-8">
+            <div class="avail-card">
+                <h6>Availability</h6>
+                <div class="day-tabs-avail" id="dayTabsAvail">
+                    <button class="day-tab-avail active" data-day="2">Monday</button>
+                    <button class="day-tab-avail" data-day="3">Tuesday</button>
+                    <button class="day-tab-avail" data-day="4">Wednesday</button>
+                    <button class="day-tab-avail" data-day="5">Thursday</button>
+                    <button class="day-tab-avail" data-day="6">Friday</button>
+                </div>
+                <div class="time-grid" id="timeGrid">
+                    <div class="time-slot">11:30 AM - 12:30 PM</div>
+                    <div class="time-slot">12:30 PM - 01:30 PM</div>
+                    <div class="time-slot">02:30 PM - 03:30 PM</div>
+                    <div class="time-slot">04:30 PM - 05:30 PM</div>
+                    <div class="time-slot">06:00 PM - 07:30 PM</div>
+                    <div class="time-slot">07:00 PM - 08:30 PM</div>
+                    <div class="time-slot">09:00 PM - 11:00 PM</div>
+                    <div class="time-slot">11:00 PM - 11:30 PM</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="info-card">
+                <h6>About</h6>
+                <div class="info-row">
+                    <div class="info-icon"><i class="fas fa-id-card"></i></div>
+                    <div>
+                        <div class="info-label">Medical Licence Number</div>
+                        <div class="info-value" th:text="${doctor != null ? doctor.licenseNumber : 'N/A'}"></div>
+                    </div>
+                </div>
+                <div class="info-row">
+                    <div class="info-icon"><i class="fas fa-phone"></i></div>
+                    <div>
+                        <div class="info-label">Phone Number</div>
+                        <div class="info-value" th:text="${doctor != null ? doctor.phone : 'N/A'}"></div>
+                    </div>
+                </div>
+                <div class="info-row">
+                    <div class="info-icon"><i class="fas fa-envelope"></i></div>
+                    <div>
+                        <div class="info-label">Email Address</div>
+                        <div class="info-value" th:text="${doctor != null ? doctor.email : 'N/A'}"></div>
+                    </div>
+                </div>
+                <div class="info-row">
+                    <div class="info-icon"><i class="fas fa-map-marker-alt"></i></div>
+                    <div>
+                        <div class="info-label">Location</div>
+                        <div class="info-value"
+                             th:text="${doctor != null ? (doctor.address1 != null ? doctor.address1 : '') + (doctor.city != null ? ', ' + doctor.city : '') : 'N/A'}"></div>
+                    </div>
+                </div>
+                <div class="info-row">
+                    <div class="info-icon"><i class="fas fa-calendar"></i></div>
+                    <div>
+                        <div class="info-label">DOB</div>
+                        <div class="info-value" th:text="${doctor != null ? doctor.dob : 'N/A'}"></div>
+                    </div>
+                </div>
+                <div class="info-row">
+                    <div class="info-icon"><i class="fas fa-tint"></i></div>
+                    <div>
+                        <div class="info-label">Blood Group</div>
+                        <div class="info-value" th:text="${doctor != null ? doctor.bloodGroup : 'N/A'}"></div>
+                    </div>
+                </div>
+                <div class="info-row">
+                    <div class="info-icon"><i class="fas fa-user-tie"></i></div>
+                    <div>
+                        <div class="info-label">Year of Experience</div>
+                        <div class="info-value" th:text="${doctor != null ? doctor.experienceYears : 'N/A'}"></div>
+                    </div>
+                </div>
+                <div class="info-row">
+                    <div class="info-icon"><i class="fas fa-venus-mars"></i></div>
+                    <div>
+                        <div class="info-label">Gender</div>
+                        <div class="info-value" th:text="${doctor != null ? doctor.gender : 'N/A'}"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── SHORT BIO ── -->
+    <div class="row g-3 mb-3">
+        <div class="col-12">
+            <div class="bio-card">
+                <h6>Short Bio</h6>
+                <div class="bio-text">
+                    <span id="bioShort" th:text="${doctor != null and doctor.bio != null ? #strings.abbreviate(doctor.bio, 300) : 'No bio available.'}"></span>
+                    <span id="bioFull" style="display:none" th:text="${doctor != null ? doctor.bio : ''}"></span>
+                </div>
+                <button class="see-more" id="seeMoreBtn" onclick="toggleBio()">
+                    See More <i class="fas fa-chevron-down"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── EDUCATION ── -->
+    <div class="row g-3 mb-3">
+        <div class="col-12">
+            <div class="edu-card">
+                <h6>Education Information</h6>
+                <div id="educationList">
+                    <div class="edu-item" th:if="${doctor == null or doctor.education == null}">
+                        <div class="edu-dot"></div>
+                        <div><div class="edu-degree">Chưa có thông tin học vấn</div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── AWARDS ── -->
+    <div class="row g-3 mb-3">
+        <div class="col-12">
+            <div class="awards-card">
+                <h6>Awards &amp; Recognition</h6>
+                <div id="awardsList">
+                    <div class="award-item" th:if="${doctor == null or doctor.awards == null or doctor.awards == '[]'}">
+                        <i class="fas fa-award award-icon"></i>
+                        <div><div class="award-name">Chưa có giải thưởng</div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── CERTIFICATIONS ── -->
+    <div class="row g-3 mb-3">
+        <div class="col-12">
+            <div class="awards-card">
+                <h6>Certifications</h6>
+                <div id="certsList">
+                    <div class="award-item" th:if="${doctor == null or doctor.certifications == null or doctor.certifications == '[]'}">
+                        <i class="fas fa-certificate cert-icon"></i>
+                        <div><div class="award-name">Chưa có chứng chỉ</div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script th:inline="javascript">
+    document.querySelectorAll('.day-tab-avail').forEach(tab => {
+        tab.addEventListener('click', function() {
+            document.querySelectorAll('.day-tab-avail').forEach(t => t.classList.remove('active'));
+            this.classList.add('active');
+        });
+    });
+
+    let bioExpanded = false;
+    function toggleBio() {
+        bioExpanded = !bioExpanded;
+        document.getElementById('bioShort').style.display = bioExpanded ? 'none' : 'inline';
+        document.getElementById('bioFull').style.display = bioExpanded ? 'inline' : 'none';
+        document.getElementById('seeMoreBtn').innerHTML = bioExpanded
+            ? 'See Less <i class="fas fa-chevron-up"></i>'
+            : 'See More <i class="fas fa-chevron-down"></i>';
+    }
+
+    const educationJson = /*[[${doctor != null ? doctor.education : '[]'}]]*/ '[]';
+    try {
+        const eduList = JSON.parse(educationJson || '[]');
+        const container = document.getElementById('educationList');
+        if (eduList.length > 0) {
+            container.innerHTML = '';
+            eduList.forEach(edu => {
+                const item = document.createElement('div');
+                item.className = 'edu-item';
+                item.innerHTML = `
+                    <div class="edu-dot"></div>
+                    <div>
+                        <div class="edu-degree">${edu.school || ''} - ${edu.degree || ''}</div>
+                        <div class="edu-period">${formatDate(edu.from)} - ${formatDate(edu.to)}</div>
+                    </div>`;
+                container.appendChild(item);
+            });
+        }
+    } catch(e) {}
+
+    const awardsJson = /*[[${doctor != null ? doctor.awards : '[]'}]]*/ '[]';
+    try {
+        const awardList = JSON.parse(awardsJson || '[]');
+        const container = document.getElementById('awardsList');
+        if (awardList.length > 0) {
+            container.innerHTML = '';
+            awardList.forEach(award => {
+                const item = document.createElement('div');
+                item.className = 'award-item';
+                item.innerHTML = `
+                    <i class="fas fa-award award-icon"></i>
+                    <div><div class="award-name">${award.name || ''} ${award.date ? '(' + formatDateYear(award.date) + ')' : ''}</div></div>`;
+                container.appendChild(item);
+            });
+        }
+    } catch(e) {}
+
+    const certsJson = /*[[${doctor != null ? doctor.certifications : '[]'}]]*/ '[]';
+    try {
+        const certList = JSON.parse(certsJson || '[]');
+        const container = document.getElementById('certsList');
+        if (certList.length > 0) {
+            container.innerHTML = '';
+            certList.forEach(cert => {
+                const item = document.createElement('div');
+                item.className = 'award-item';
+                item.innerHTML = `
+                    <i class="fas fa-certificate cert-icon"></i>
+                    <div><div class="award-name">${cert.name || ''} ${cert.date ? ', ' + formatDateYear(cert.date) : ''}</div></div>`;
+                container.appendChild(item);
+            });
+        }
+    } catch(e) {}
+
+    function formatDate(dateStr) {
+        if (!dateStr) return '';
+        try {
+            return new Date(dateStr).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        } catch(e) { return dateStr; }
+    }
+
+    function formatDateYear(dateStr) {
+        if (!dateStr) return '';
+        try { return new Date(dateStr).getFullYear(); }
+        catch(e) { return dateStr; }
+    }
+</script>
+</body>
+</html>

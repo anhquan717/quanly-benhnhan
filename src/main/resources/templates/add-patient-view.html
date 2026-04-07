@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Add New Patient</title>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+</head>
+<body class="container mt-5">
+<h2 class="mb-4">Add New Patient</h2>
+
+<form th:action="@{/patients}" method="post" class="row g-3">
+
+    <!-- Patient Information -->
+    <div class="col-md-6">
+        <label class="form-label">First Name *</label>
+        <input type="text" class="form-control" name="firstName" required>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Last Name *</label>
+        <input type="text" class="form-control" name="lastName" required>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Phone Number *</label>
+        <input type="text" class="form-control" name="phone" required>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Email Address *</label>
+        <input type="email" class="form-control" name="email" required>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Primary Doctor *</label>
+        <input type="text" class="form-control" name="primaryDoctor" required>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">DOB *</label>
+        <input type="date" class="form-control" name="dob" required>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Gender *</label>
+        <select class="form-select" name="gender" required>
+            <option value="">Select...</option>
+            <option>Male</option>
+            <option>Female</option>
+            <option>Other</option>
+        </select>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Blood Group *</label>
+        <select class="form-select" name="bloodGroup" required>
+            <option value="">Select...</option>
+            <option>A+</option>
+            <option>A-</option>
+            <option>B+</option>
+            <option>B-</option>
+            <option>O+</option>
+            <option>O-</option>
+            <option>AB+</option>
+            <option>AB-</option>
+        </select>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Status *</label>
+        <select class="form-select" name="status" required>
+            <option value="">Select...</option>
+            <option>Active</option>
+            <option>Inactive</option>
+        </select>
+    </div>
+
+    <!-- Address Information -->
+    <div class="col-md-6">
+        <label class="form-label">Address 1</label>
+        <input type="text" class="form-control" name="address1">
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Address 2</label>
+        <input type="text" class="form-control" name="address2">
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Country</label>
+        <input type="text" class="form-control" name="country">
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">City</label>
+        <input type="text" class="form-control" name="city">
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">State</label>
+        <input type="text" class="form-control" name="state">
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Pincode</label>
+        <input type="text" class="form-control" name="pincode">
+    </div>
+
+    <!-- Buttons -->
+    <div class="col-12">
+        <button type="submit" class="btn btn-primary">Add New Patient</button>
+        <a href="/dashboard" class="btn btn-secondary">Cancel</a>
+    </div>
+</form>
+</body>
+</html>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const form = document.querySelector("form");
+
+        form.addEventListener("submit", function (event) {
+            event.preventDefault(); // chặn submit mặc định
+
+            // Gom dữ liệu từ form
+            const patient = {
+                firstName: form.firstName.value,
+                lastName: form.lastName.value,
+                phone: form.phone.value,
+                email: form.email.value,
+                primaryDoctor: form.primaryDoctor.value,
+                dob: form.dob.value,
+                gender: form.gender.value,
+                bloodGroup: form.bloodGroup.value,
+                status: form.status.value,
+                address1: form.address1.value,
+                address2: form.address2.value,
+                country: form.country.value,
+                city: form.city.value,
+                state: form.state.value,
+                pincode: form.pincode.value
+            };
+
+            // Gửi JSON tới API
+            fetch("/patients", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(patient)
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Có lỗi khi thêm bệnh nhân");
+                }
+                return response.json();
+            })
+            .then(data => {
+                alert("Thêm bệnh nhân thành công!");
+                window.location.href = "/dashboard"; // quay lại dashboard
+            })
+            .catch(error => {
+                console.error("Error:", error);
+                alert("Không thể thêm bệnh nhân!");
+            });
+        });
+    });
+</script>

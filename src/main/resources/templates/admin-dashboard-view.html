@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Admin Dashboard – Preclinic</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --sidebar-bg: #0d1b2a;
+            --sidebar-w: 220px;
+            --accent: #2563eb;
+            --accent2: #06b6d4;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --purple: #8b5cf6;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --muted: #64748b;
+            --font: 'DM Sans', sans-serif;
+            --mono: 'DM Mono', monospace;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: var(--font); background: var(--bg); color: var(--text); display: flex; min-height: 100vh; font-size: 14px; }
+
+        /* ══ SCROLLBAR ══ */
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+
+        /* ══ SIDEBAR ══ */
+        .sidebar {
+            width: var(--sidebar-w);
+            background: var(--sidebar-bg);
+            display: flex; flex-direction: column;
+            position: fixed; top: 0; left: 0; height: 100vh;
+            z-index: 200; overflow-y: auto;
+            transition: width 0.25s;
+        }
+        .sidebar-logo {
+            padding: 18px 16px 14px;
+            display: flex; align-items: center; gap: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+        .logo-mark {
+            width: 32px; height: 32px; border-radius: 9px;
+            background: linear-gradient(135deg, #2563eb, #06b6d4);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 15px; color: #fff; font-weight: 800; flex-shrink: 0;
+        }
+        .logo-text { font-size: 15px; font-weight: 800; color: #fff; letter-spacing: -0.3px; }
+        .logo-text span { color: #06b6d4; }
+        .sidebar-collapse { margin-left: auto; color: #475569; cursor: pointer; font-size: 13px; }
+
+        .sidebar-clinic {
+            margin: 12px 10px 0;
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px; padding: 10px 12px;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .clinic-icon {
+            width: 30px; height: 30px; border-radius: 8px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 12px; color: #fff; font-weight: 700; flex-shrink: 0;
+        }
+        .clinic-name { font-size: 12px; font-weight: 700; color: #e2e8f0; }
+        .clinic-loc  { font-size: 10.5px; color: #64748b; }
+        .clinic-dots { margin-left: auto; color: #475569; cursor: pointer; }
+
+        .sidebar-nav { padding: 10px 0; flex: 1; }
+        .nav-section { padding: 12px 16px 4px; font-size: 10px; font-weight: 700; color: #334155; text-transform: uppercase; letter-spacing: 0.07em; }
+        .nav-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 9px 16px; text-decoration: none;
+            color: #94a3b8; font-size: 13px; font-weight: 500;
+            border-left: 3px solid transparent;
+            transition: all 0.15s; position: relative;
+        }
+        .nav-item i { width: 15px; text-align: center; font-size: 12.5px; flex-shrink: 0; }
+        .nav-item:hover { color: #e2e8f0; background: rgba(255,255,255,0.04); }
+        .nav-item.active { color: #fff; background: rgba(37,99,235,0.18); border-left-color: var(--accent); }
+        .nav-arrow { margin-left: auto; font-size: 10px; opacity: 0.5; }
+        .nav-badge { margin-left: auto; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px; }
+        .nb-red { background: var(--danger); color: #fff; }
+
+        .sidebar-footer { padding: 12px; border-top: 1px solid rgba(255,255,255,0.05); }
+        .sidebar-user { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 8px; cursor: pointer; }
+        .sidebar-user:hover { background: rgba(255,255,255,0.04); }
+        .u-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #10b981, #059669); display: flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; font-weight: 700; flex-shrink: 0; }
+        .u-name { font-size: 12.5px; font-weight: 600; color: #e2e8f0; }
+        .u-role { font-size: 10.5px; color: #64748b; }
+        .u-more { margin-left: auto; color: #475569; font-size: 11px; }
+
+        /* ══ MAIN ══ */
+        .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+        /* TOPBAR */
+        .topbar {
+            background: var(--card); border-bottom: 1px solid var(--border);
+            padding: 0 24px; height: 56px;
+            display: flex; align-items: center; gap: 12px;
+            position: sticky; top: 0; z-index: 100;
+        }
+        .topbar-title { font-size: 17px; font-weight: 800; color: var(--text); }
+        .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+        .btn-topbar {
+            display: inline-flex; align-items: center; gap: 7px;
+            padding: 8px 16px; border-radius: 9px; font-size: 13px; font-weight: 600;
+            cursor: pointer; border: none; font-family: var(--font); text-decoration: none; transition: all 0.15s;
+        }
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-primary:hover { background: #1d4ed8; color: #fff; }
+        .btn-outline { background: var(--card); color: var(--text); border: 1.5px solid var(--border); }
+        .btn-outline:hover { background: #f8fafc; }
+
+        /* ══ CONTENT ══ */
+        .content { padding: 20px 24px; flex: 1; }
+
+        /* STAT CARDS */
+        .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+        .stat-card {
+            background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+            padding: 16px 18px; display: flex; align-items: center; gap: 12px;
+            position: relative; overflow: hidden; transition: box-shadow 0.18s;
+        }
+        .stat-card:hover { box-shadow: 0 4px 24px rgba(0,0,0,0.07); }
+        .stat-icon {
+            width: 44px; height: 44px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; flex-shrink: 0;
+        }
+        .si-blue   { background: #dbeafe; color: #2563eb; }
+        .si-orange { background: #ffedd5; color: #ea580c; }
+        .si-teal   { background: #ccfbf1; color: #0d9488; }
+        .si-green  { background: #dcfce7; color: #16a34a; }
+        .stat-label { font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+        .stat-value { font-size: 22px; font-weight: 800; color: var(--text); line-height: 1; font-family: var(--mono); }
+        .stat-badge {
+            position: absolute; top: 12px; right: 12px;
+            font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 20px;
+        }
+        .badge-up   { background: #dcfce7; color: #15803d; }
+        .badge-down { background: #fee2e2; color: #dc2626; }
+        .stat-chart-wrap { position: absolute; bottom: 10px; right: 12px; opacity: 0.6; }
+        .stat-sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+
+        /* ══ MIDDLE ROW ══ */
+        .mid-row { display: grid; grid-template-columns: 1fr 320px; gap: 16px; margin-bottom: 16px; }
+
+        /* Chart card */
+        .chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; }
+        .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+        .card-title { font-size: 14px; font-weight: 800; }
+        .card-select {
+            border: 1.5px solid var(--border); border-radius: 8px; padding: 5px 10px;
+            font-size: 12px; font-family: var(--font); color: var(--text);
+            background: var(--bg); outline: none; cursor: pointer;
+        }
+
+        /* Stat strip inside chart card */
+        .chart-stats { display: flex; gap: 24px; margin-bottom: 16px; }
+        .cstat { text-align: center; }
+        .cstat-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+        .cstat-label { font-size: 11.5px; color: var(--muted); margin-bottom: 2px; }
+        .cstat-val { font-size: 20px; font-weight: 800; font-family: var(--mono); }
+
+        /* ══ CALENDAR CARD ══ */
+        .cal-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+        .cal-header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+        .cal-month { font-size: 13.5px; font-weight: 800; }
+        .cal-nav { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 14px; padding: 2px 6px; border-radius: 6px; }
+        .cal-nav:hover { background: var(--bg); }
+        .cal-filter { border: 1.5px solid var(--border); border-radius: 8px; padding: 4px 10px; font-size: 11px; font-family: var(--font); color: var(--muted); background: var(--bg); outline: none; cursor: pointer; }
+
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+        .cal-day-label { font-size: 10.5px; font-weight: 700; color: var(--muted); padding: 4px 0; }
+        .cal-day {
+            font-size: 12px; font-weight: 500; color: var(--text);
+            padding: 5px 4px; border-radius: 8px; cursor: pointer; transition: all 0.12s;
+        }
+        .cal-day:hover { background: #f1f5f9; }
+        .cal-day.other-month { color: #cbd5e1; }
+        .cal-day.today { background: var(--accent); color: #fff; font-weight: 700; }
+        .cal-day.has-event { position: relative; }
+        .cal-day.has-event::after { content:''; position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); width: 4px; height: 4px; border-radius: 50%; background: var(--accent2); }
+
+        .event-list { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+        .event-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 9px 11px; border-radius: 10px; background: #f8fafc;
+            border: 1px solid var(--border);
+        }
+        .event-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #6366f1, #8b5cf6); flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 12px; }
+        .event-title { font-size: 12px; font-weight: 700; color: var(--text); }
+        .event-time  { font-size: 10.5px; color: var(--muted); margin-top: 1px; display: flex; align-items: center; gap: 4px; }
+        .view-all-link { display: block; text-align: center; padding: 9px; font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; margin-top: 10px; border-radius: 8px; transition: background 0.12s; }
+        .view-all-link:hover { background: #eff6ff; }
+
+        /* ══ BOTTOM ROW ══ */
+        .bot-row { display: grid; grid-template-columns: 1fr 320px; gap: 16px; }
+
+        /* Popular Doctors */
+        .doctors-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; }
+        .doc-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f1f5f9; }
+        .doc-row:last-child { border-bottom: none; }
+        .doc-avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex-shrink: 0; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: var(--muted); }
+        .doc-name { font-size: 13px; font-weight: 700; color: var(--text); }
+        .doc-spec { font-size: 11.5px; color: var(--muted); }
+        .doc-bookings { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
+        .doc-bookings strong { color: var(--text); font-weight: 700; }
+
+        /* Appointment List (bottom) */
+        .appt-list-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+        .appt-list-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        thead th { padding: 10px 16px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; text-align: left; background: #f8fafc; border-bottom: 1px solid var(--border); white-space: nowrap; }
+        tbody tr { border-bottom: 1px solid #f1f5f9; transition: background 0.1s; }
+        tbody tr:last-child { border-bottom: none; }
+        tbody tr:hover { background: #fafbff; }
+        td { padding: 11px 16px; font-size: 12.5px; vertical-align: middle; }
+
+        /* Person cell */
+        .person-cell { display: flex; align-items: center; gap: 9px; }
+        .p-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #6366f1, #8b5cf6); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; }
+        .p-name { font-weight: 700; font-size: 12.5px; }
+        .p-sub  { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+
+        /* Status badges */
+        .badge {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 700;
+            border: 1.5px solid transparent;
+        }
+        .b-confirmed { background: #f0fdf4; color: #16a34a; border-color: #bbf7d0; }
+        .b-cancelled { background: #fff1f2; color: #e11d48; border-color: #fecdd3; }
+        .b-checked   { background: #eff6ff; color: #2563eb; border-color: #bfdbfe; }
+        .b-schedule  { background: #fdf4ff; color: #9333ea; border-color: #e9d5ff; }
+        .b-pending   { background: #fffbeb; color: #d97706; border-color: #fde68a; }
+
+        .type-chip {
+            display: inline-block; padding: 3px 10px; border-radius: 6px;
+            font-size: 11px; font-weight: 600;
+            background: #f1f5f9; color: var(--muted);
+        }
+
+        /* ══ ACTION BUTTONS ══ */
+        .act-btn {
+            width: 30px; height: 30px; border-radius: 7px;
+            border: 1.5px solid var(--border); background: var(--bg);
+            color: var(--muted); cursor: pointer; font-size: 12px;
+            display: inline-flex; align-items: center; justify-content: center;
+            transition: all 0.14s;
+        }
+        .act-btn:hover.edit  { border-color: var(--accent); color: var(--accent); background: #eff6ff; }
+        .act-btn:hover.del   { border-color: var(--danger); color: var(--danger); background: #fff1f2; }
+        .act-btn:hover.view  { border-color: var(--success); color: var(--success); background: #f0fdf4; }
+        .acts { display: flex; gap: 5px; }
+
+        /* ══ MODAL OVERLAY ══ */
+        .modal-overlay {
+            display: none; position: fixed; inset: 0;
+            background: rgba(15,23,42,0.45); backdrop-filter: blur(3px);
+            z-index: 1000; align-items: center; justify-content: center;
+        }
+        .modal-overlay.open { display: flex; }
+
+        .modal-box {
+            background: var(--card); border-radius: 16px;
+            width: 520px; max-width: 95vw; max-height: 90vh;
+            overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.18);
+            animation: modalIn 0.22s ease;
+        }
+        @keyframes modalIn { from { opacity:0; transform: scale(0.96) translateY(12px); } to { opacity:1; transform: none; } }
+
+        .modal-header {
+            padding: 18px 22px; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; gap: 12px;
+        }
+        .modal-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+        .mi-blue   { background: #dbeafe; color: #2563eb; }
+        .mi-red    { background: #fee2e2; color: #dc2626; }
+        .modal-title { font-size: 15px; font-weight: 800; flex: 1; }
+        .modal-close { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 18px; padding: 4px; border-radius: 6px; }
+        .modal-close:hover { background: var(--bg); }
+
+        .modal-body { padding: 20px 22px; }
+        .modal-footer { padding: 14px 22px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end; }
+
+        /* Form fields inside modal */
+        .mfield { margin-bottom: 14px; }
+        .mfield:last-child { margin-bottom: 0; }
+        .mfield label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+        .mfield select, .mfield input {
+            width: 100%; border: 1.5px solid var(--border); border-radius: 9px;
+            padding: 10px 12px; font-size: 13px; font-family: var(--font);
+            color: var(--text); background: var(--bg); outline: none;
+            transition: border-color 0.15s;
+        }
+        .mfield select:focus, .mfield input:focus { border-color: var(--accent); background: #fff; }
+        .mrow2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+        .btn-modal {
+            padding: 9px 20px; border-radius: 9px; font-size: 13px;
+            font-weight: 700; cursor: pointer; border: none; font-family: var(--font);
+            transition: all 0.14s;
+        }
+        .bm-cancel { background: var(--bg); color: var(--muted); border: 1.5px solid var(--border); }
+        .bm-cancel:hover { background: #f1f5f9; }
+        .bm-save   { background: var(--accent); color: #fff; }
+        .bm-save:hover { background: #1d4ed8; }
+        .bm-delete { background: var(--danger); color: #fff; }
+        .bm-delete:hover { background: #b91c1c; }
+
+        /* Confirm dialog */
+        .confirm-box {
+            background: var(--card); border-radius: 14px;
+            width: 380px; max-width: 95vw; padding: 28px 24px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.18); text-align: center;
+            animation: modalIn 0.22s ease;
+        }
+        .confirm-icon { width: 52px; height: 52px; border-radius: 50%; background: #fee2e2; color: var(--danger); display: flex; align-items: center; justify-content: center; font-size: 22px; margin: 0 auto 14px; }
+        .confirm-title { font-size: 16px; font-weight: 800; margin-bottom: 6px; }
+        .confirm-sub   { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+        .confirm-btns  { display: flex; gap: 8px; justify-content: center; }
+
+        /* ══ TOAST ══ */
+        #toastWrap { position: fixed; bottom: 24px; right: 24px; display: flex; flex-direction: column; gap: 8px; z-index: 9999; }
+        .toast { padding: 11px 18px; border-radius: 10px; font-size: 13px; font-weight: 600; box-shadow: 0 4px 20px rgba(0,0,0,0.12); animation: slideUp 0.3s ease; }
+        .toast.success { background: #f0fdf4; color: #15803d; border: 1.5px solid #bbf7d0; }
+        .toast.error   { background: #fff1f2; color: #be123c; border: 1.5px solid #fecdd3; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══ -->
+<aside class="sidebar">
+    <div class="sidebar-logo">
+        <div class="logo-mark">+</div>
+        <div class="logo-text">Pre<span>clinic</span></div>
+        <i class="fas fa-angles-left sidebar-collapse"></i>
+    </div>
+
+    <div class="sidebar-clinic">
+        <div class="clinic-icon">S</div>
+        <div>
+            <div class="clinic-name">Trustcare Clinic</div>
+            <div class="clinic-loc">Las Vegas</div>
+        </div>
+        <i class="fas fa-ellipsis-vertical clinic-dots"></i>
+    </div>
+
+    <nav class="sidebar-nav">
+        <div class="nav-section">Main Menu</div>
+        <a href="/admin-dashboard" class="nav-item active">
+            <i class="fas fa-th-large"></i> Tổng quan <i class="fas fa-chevron-right nav-arrow"></i>
+        </a>
+        <a href="/doctors" class="nav-item">
+            <i class="fas fa-user-md"></i> Bác sĩ <i class="fas fa-chevron-right nav-arrow"></i>
+        </a>
+        <a href="/dashboard?from=admin" class="nav-item">
+            <i class="fas fa-users"></i> Bệnh nhân <i class="fas fa-chevron-right nav-arrow"></i>
+        </a>
+        <a href="/admin-appointments" class="nav-item">
+            <i class="fas fa-calendar-alt"></i> Quản lý Lịch khám <i class="fas fa-chevron-right nav-arrow"></i>
+        </a>
+        <a href="/admin-services" class="nav-item">
+            <i class="fas fa-concierge-bell"></i> Dịch vụ <i class="fas fa-chevron-right nav-arrow"></i>
+        </a>
+        <a href="/admin-users" class="nav-item">
+            <i class="fas fa-user-circle"></i> Tài khoản <i class="fas fa-chevron-right nav-arrow"></i>
+        </a>
+        <a href="/patient-report" class="nav-item">
+            <i class="fas fa-file-medical"></i> Báo cáo bệnh nhân <i class="fas fa-chevron-right nav-arrow"></i>
+        </a>
+        <a href="#" class="nav-item">
+            <i class="fas fa-cash-register"></i> Quản lý kế toán <i class="fas fa-chevron-right nav-arrow"></i>
+        </a>
+        <a href="#" class="nav-item">
+            <i class="fas fa-question-circle"></i> Hỗ trợ
+        </a>
+    </nav>
+
+    <div class="sidebar-footer">
+        <div class="sidebar-user">
+            <div class="u-avatar">AD</div>
+            <div>
+                <div class="u-name">Admin</div>
+                <div class="u-role">Administrator</div>
+            </div>
+            <i class="fas fa-ellipsis-vertical u-more"></i>
+        </div>
+    </div>
+</aside>
+
+<!-- ══ MAIN ══ -->
+<div class="main">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+        <div class="topbar-title">Admin Dashboard</div>
+        <div class="topbar-right">
+            <a href="/book-appointment" class="btn-topbar btn-primary">
+                <i class="fas fa-plus"></i> Thêm lịch hẹn
+            </a>
+            <a href="/appointments" class="btn-topbar btn-outline">
+                <i class="fas fa-calendar-check"></i> Lịch khám dùng
+            </a>
+        </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+        <!-- ── STAT CARDS ── -->
+        <div class="stat-row">
+            <div class="stat-card">
+                <div class="stat-icon si-blue"><i class="fas fa-user-md"></i></div>
+                <div>
+                    <div class="stat-label">Bác sĩ</div>
+                    <div class="stat-value" id="statDoctors">—</div>
+                    <div class="stat-sub">in last 7 Days</div>
+                </div>
+                <span class="stat-badge badge-up">+95%</span>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon si-orange"><i class="fas fa-users"></i></div>
+                <div>
+                    <div class="stat-label">Bệnh nhân</div>
+                    <div class="stat-value" id="statPatients">—</div>
+                    <div class="stat-sub">in last 7 Days</div>
+                </div>
+                <span class="stat-badge badge-up">+25%</span>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon si-teal"><i class="fas fa-calendar-check"></i></div>
+                <div>
+                    <div class="stat-label">Lịch khám</div>
+                    <div class="stat-value" id="statAppts">—</div>
+                    <div class="stat-sub">in last 7 Days</div>
+                </div>
+                <span class="stat-badge badge-down">-15%</span>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon si-green"><i class="fas fa-dollar-sign"></i></div>
+                <div>
+                    <div class="stat-label">Doanh thu</div>
+                    <div class="stat-value">$55,124</div>
+                    <div class="stat-sub">in last 7 Days</div>
+                </div>
+                <span class="stat-badge badge-up">+25%</span>
+            </div>
+        </div>
+
+        <!-- ── MIDDLE ROW ── -->
+        <div class="mid-row">
+
+            <!-- Chart Card -->
+            <div class="chart-card">
+                <div class="card-header">
+                    <div class="card-title">Thống kê lịch hẹn</div>
+                    <select class="card-select" id="chartRange" onchange="renderChart()">
+                        <option value="monthly">Monthly</option>
+                        <option value="weekly">Weekly</option>
+                    </select>
+                </div>
+
+                <!-- Stat strip -->
+                <div class="chart-stats">
+                    <div class="cstat">
+                        <div class="cstat-label"><span class="cstat-dot" style="background:#94a3b8;"></span>Tất cả lịch hẹn</div>
+                        <div class="cstat-val" id="csTotal">0</div>
+                    </div>
+                    <div class="cstat">
+                        <div class="cstat-label"><span class="cstat-dot" style="background:var(--danger);"></span>Huỷ</div>
+                        <div class="cstat-val" id="csCancelled">0</div>
+                    </div>
+                    <div class="cstat">
+                        <div class="cstat-label"><span class="cstat-dot" style="background:var(--accent2);"></span>Đổi lịch</div>
+                        <div class="cstat-val" id="csFollowUp">0</div>
+                    </div>
+                    <div class="cstat">
+                        <div class="cstat-label"><span class="cstat-dot" style="background:var(--accent);"></span>Hoàn thành</div>
+                        <div class="cstat-val" id="csCompleted">0</div>
+                    </div>
+                </div>
+
+                <div style="position:relative; height:220px; width:100%;">
+                    <canvas id="appointmentChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Calendar Card -->
+            <div class="cal-card">
+                <div class="card-header">
+                    <div class="card-title">Lịch hẹn theo tháng</div>
+                    <select class="cal-filter">
+                        <option>All Type</option>
+                        <option>In-person</option>
+                        <option>Online</option>
+                    </select>
+                </div>
+
+                <div class="cal-header-row">
+                    <button class="cal-nav" onclick="prevMonth()"><i class="fas fa-chevron-left"></i></button>
+                    <div class="cal-month" id="calMonthLabel"></div>
+                    <button class="cal-nav" onclick="nextMonth()"><i class="fas fa-chevron-right"></i></button>
+                </div>
+
+                <div class="cal-grid" id="calGrid"></div>
+
+                <div class="event-list" id="eventList">
+                    <div style="text-align:center;color:var(--muted);font-size:12px;padding:10px;">Đang tải lịch hẹn...</div>
+                </div>
+
+                <a href="/today-appointments" class="view-all-link">View All Appointments</a>
+            </div>
+        </div>
+
+        <!-- ── BOTTOM ROW ── -->
+        <div class="bot-row">
+
+            <!-- Popular Doctors -->
+            <div class="doctors-card">
+                <div class="card-header">
+                    <div class="card-title">Bác sĩ phổ biến</div>
+                    <select class="card-select">
+                        <option>Weekly</option>
+                        <option>Monthly</option>
+                    </select>
+                </div>
+                <div id="doctorList">
+                    <div style="text-align:center;color:var(--muted);padding:20px;font-size:13px;">Đang tải...</div>
+                </div>
+            </div>
+
+            <!-- Recent Appointments table -->
+            <div class="appt-list-card" style="grid-column:1/-1;">
+                <div class="appt-list-header">
+                    <div class="card-title">Danh sách lịch hẹn</div>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <button class="btn-topbar btn-primary" onclick="openAddModal()" style="padding:7px 14px;font-size:12px;">
+                            <i class="fas fa-plus"></i> Thêm lịch hẹn
+                        </button>
+                        <a href="/appointments" class="view-all-link" style="margin:0;padding:6px 14px;background:#eff6ff;border-radius:8px;font-size:12px;">View All</a>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Bác sĩ</th>
+                            <th>Bệnh nhân</th>
+                            <th>Ngày/giờ</th>
+                            <th>Kiểu</th>
+                            <th>Trạng thái</th>
+                            <th>Hành động</th>
+                        </tr>
+                        </thead>
+                        <tbody id="apptTableBody">
+                        <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">Đang tải...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- ══ MODAL: THÊM / SỬA LỊCH HẸN ══ -->
+<div class="modal-overlay" id="apptModal" onclick="if(event.target===this)closeApptModal()">
+    <div class="modal-box">
+        <div class="modal-header">
+            <div class="modal-icon mi-blue"><i class="fas fa-calendar-plus"></i></div>
+            <div class="modal-title" id="modalTitle">Thêm lịch hẹn</div>
+            <button class="modal-close" onclick="closeApptModal()"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="editApptId"/>
+
+            <div class="mfield">
+                <label>Bệnh nhân <span style="color:var(--danger)">*</span></label>
+                <select id="mPatientId">
+                    <option value="">-- Chọn bệnh nhân --</option>
+                </select>
+            </div>
+
+            <div class="mfield">
+                <label>Bác sĩ <span style="color:var(--danger)">*</span></label>
+                <select id="mDoctorId">
+                    <option value="">-- Chọn bác sĩ --</option>
+                </select>
+            </div>
+
+            <div class="mrow2">
+                <div class="mfield">
+                    <label>Ngày khám <span style="color:var(--danger)">*</span></label>
+                    <input type="date" id="mDate"/>
+                </div>
+                <div class="mfield">
+                    <label>Giờ khám <span style="color:var(--danger)">*</span></label>
+                    <input type="time" id="mTime"/>
+                </div>
+            </div>
+
+            <div class="mfield">
+                <label>Lý do khám</label>
+                <input type="text" id="mReason" placeholder="Nhập lý do khám..."/>
+            </div>
+
+            <div class="mfield">
+                <label>Ghi chú</label>
+                <input type="text" id="mNotes" placeholder="Ghi chú thêm (nếu có)..."/>
+            </div>
+
+            <div class="mfield" id="statusField" style="display:none;">
+                <label>Trạng thái</label>
+                <select id="mStatus">
+                    <option value="Pending">Chờ xác nhận</option>
+                    <option value="Confirmed">Đã xác nhận</option>
+                    <option value="Cancelled">Đã huỷ</option>
+                    <option value="Completed">Đã khám</option>
+                </select>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-modal bm-cancel" onclick="closeApptModal()">Huỷ</button>
+            <button class="btn-modal bm-save" id="modalSaveBtn" onclick="saveAppt()">
+                <i class="fas fa-save"></i> Lưu lịch hẹn
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ══ MODAL: XÁC NHẬN XOÁ ══ -->
+<div class="modal-overlay" id="deleteModal" onclick="if(event.target===this)closeDeleteModal()">
+    <div class="confirm-box">
+        <div class="confirm-icon"><i class="fas fa-trash-alt"></i></div>
+        <div class="confirm-title">Xoá lịch hẹn?</div>
+        <div class="confirm-sub">Hành động này không thể hoàn tác. Lịch hẹn sẽ bị huỷ vĩnh viễn.</div>
+        <div class="confirm-btns">
+            <button class="btn-modal bm-cancel" onclick="closeDeleteModal()">Không, giữ lại</button>
+            <button class="btn-modal bm-delete" id="confirmDeleteBtn" onclick="confirmDelete()">
+                <i class="fas fa-trash-alt"></i> Xoá
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="toastWrap"></div>
+
+<script>
+    // ── Helpers ──────────────────────────────────────────────────────────────────
+    function toast(msg, type = 'success') {
+        const wrap = document.getElementById('toastWrap');
+        const t = document.createElement('div');
+        t.className = `toast ${type}`;
+        t.textContent = msg;
+        wrap.appendChild(t);
+        setTimeout(() => t.remove(), 3200);
+    }
+
+    function initials(name) {
+        if (!name) return '?';
+        const parts = name.split(' ').filter(Boolean);
+        return parts.length >= 2 ? parts[0][0] + parts[parts.length-1][0] : parts[0][0];
+    }
+
+    function avatarColor(str) {
+        const colors = [
+            ['#2563eb','#06b6d4'],['#8b5cf6','#6366f1'],
+            ['#10b981','#059669'],['#f59e0b','#ea580c'],
+            ['#ec4899','#8b5cf6']
+        ];
+        let h = 0;
+        for (const c of (str || '')) h = h * 31 + c.charCodeAt(0);
+        const [a, b] = colors[Math.abs(h) % colors.length];
+        return `linear-gradient(135deg, ${a}, ${b})`;
+    }
+
+    // ── Fetch Stats ──────────────────────────────────────────────────────────────
+    async function loadStats() {
+        try {
+            const [appts, patients, doctors] = await Promise.all([
+                fetch('/appointments/all-json').then(r => r.json()),
+                fetch('/appointments/all-json').then(r => r.json()),   // reuse – count from all-json
+                fetch('/doctors/by-department').then(r => r.json())
+            ]);
+
+            // Get actual patient count and appointment count
+            const patRes = await fetch('/appointments/all-json').then(r => r.json());
+
+            document.getElementById('statAppts').textContent    = appts.length;
+            document.getElementById('statDoctors').textContent  = doctors.length;
+
+            // Compute from appointments unique patients roughly
+            const uniquePts = new Set(appts.map(a => a.patientName)).size;
+            document.getElementById('statPatients').textContent = uniquePts;
+
+            // chart stats
+            const total     = appts.length;
+            const cancelled = appts.filter(a => a.status === 'Cancelled').length;
+            const followUp  = appts.filter(a => a.status === 'Pending').length;
+            const completed = appts.filter(a => a.status === 'Completed').length;
+
+            document.getElementById('csTotal').textContent     = total;
+            document.getElementById('csCancelled').textContent = cancelled;
+            document.getElementById('csFollowUp').textContent  = followUp;
+            document.getElementById('csCompleted').textContent = completed;
+
+            renderChartWithData(appts);
+            renderDoctors(doctors, appts);
+            renderAppointments(appts);
+            renderEvents(appts);
+
+        } catch(e) {
+            toast('Lỗi tải dữ liệu: ' + e.message, 'error');
+        }
+    }
+
+    // ── Chart ────────────────────────────────────────────────────────────────────
+    let chartInstance = null;
+    let allAppts = [];
+
+    function renderChartWithData(appts) {
+        allAppts = appts;
+        renderChart();
+    }
+
+    function renderChart() {
+        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+        // Build monthly buckets from real data
+        const completed = new Array(12).fill(0);
+        const ongoing   = new Array(12).fill(0);
+        const rescheduled = new Array(12).fill(0);
+
+        allAppts.forEach(a => {
+            const d = a.appointmentDate;
+            if (!d) return;
+            const m = parseInt(d.split('-')[1]) - 1;
+            if (isNaN(m)) return;
+            if (a.status === 'Completed') completed[m]++;
+            else if (a.status === 'Confirmed' || a.status === 'Pending') ongoing[m]++;
+            else if (a.status === 'Cancelled') rescheduled[m]++;
+        });
+
+        const ctx = document.getElementById('appointmentChart').getContext('2d');
+        if (chartInstance) chartInstance.destroy();
+
+        chartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: months,
+                datasets: [
+                    {
+                        label: 'Completed',
+                        data: completed,
+                        backgroundColor: '#2563eb',
+                        borderRadius: 4,
+                        borderSkipped: false,
+                        barPercentage: 0.55,
+                        categoryPercentage: 0.7,
+                    },
+                    {
+                        label: 'Ongoing',
+                        data: ongoing,
+                        backgroundColor: '#06b6d4',
+                        borderRadius: 4,
+                        borderSkipped: false,
+                        barPercentage: 0.55,
+                        categoryPercentage: 0.7,
+                    },
+                    {
+                        label: 'Rescheduled',
+                        data: rescheduled,
+                        backgroundColor: '#e2e8f0',
+                        borderRadius: 4,
+                        borderSkipped: false,
+                        barPercentage: 0.55,
+                        categoryPercentage: 0.7,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 600 },
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            boxWidth: 10, boxHeight: 10,
+                            font: { family: "'DM Sans', sans-serif", size: 11 },
+                            color: '#64748b',
+                            padding: 16,
+                            usePointStyle: true,
+                            pointStyle: 'circle',
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: '#fff',
+                        borderColor: '#e2e8f0',
+                        borderWidth: 1.5,
+                        titleColor: '#0f172a',
+                        bodyColor: '#64748b',
+                        padding: 10,
+                        cornerRadius: 8,
+                        titleFont: { family: "'DM Sans', sans-serif", weight: '700' },
+                        bodyFont: { family: "'DM Sans', sans-serif" },
+                    }
+                },
+                scales: {
+                    x: {
+                        stacked: false,
+                        grid: { display: false },
+                        border: { display: false },
+                        ticks: { color: '#94a3b8', font: { size: 11, family: "'DM Sans', sans-serif" } }
+                    },
+                    y: {
+                        min: 0,
+                        max: Math.max(...completed, ...ongoing, ...rescheduled, 5) + 1,
+                        grid: { color: '#f1f5f9', lineWidth: 1 },
+                        border: { display: false, dash: [4, 4] },
+                        ticks: {
+                            color: '#94a3b8',
+                            font: { size: 11, family: "'DM Sans', sans-serif" },
+                            stepSize: 1,
+                            precision: 0
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // ── Popular Doctors ───────────────────────────────────────────────────────────
+    function renderDoctors(doctors, appts) {
+        const bookings = {};
+        appts.forEach(a => {
+            if (a.doctorName) bookings[a.doctorName] = (bookings[a.doctorName] || 0) + 1;
+        });
+
+        const sorted = doctors
+            .map(d => ({ ...d, bookings: bookings[d.name] || 0 }))
+            .sort((a, b) => b.bookings - a.bookings)
+            .slice(0, 5);
+
+        const container = document.getElementById('doctorList');
+        if (!sorted.length) {
+            container.innerHTML = '<div style="text-align:center;color:var(--muted);padding:20px;font-size:13px;">Chưa có dữ liệu</div>';
+            return;
+        }
+
+        container.innerHTML = sorted.map(d => `
+            <div class="doc-row">
+                <div class="doc-avatar" style="background:${avatarColor(d.name)}; color:#fff;">
+                    ${initials(d.name)}
+                </div>
+                <div>
+                    <div class="doc-name">${d.name || 'N/A'}</div>
+                    <div class="doc-spec">${d.designation || d.department || ''}</div>
+                </div>
+                <div class="doc-bookings"><strong>${d.bookings}</strong> Bookings</div>
+            </div>
+        `).join('');
+    }
+
+    // ── Recent Appointments Table ─────────────────────────────────────────────────
+    function renderAppointments(appts) {
+        const tbody = document.getElementById('apptTableBody');
+        const recent = [...appts]
+            .sort((a, b) => (b.appointmentDate || '').localeCompare(a.appointmentDate || ''))
+            .slice(0, 10);
+
+        if (!recent.length) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">Chưa có lịch hẹn nào</td></tr>';
+            return;
+        }
+
+        const statusMap = {
+            'Confirmed': ['b-confirmed', 'Confirmed'],
+            'Cancelled': ['b-cancelled', 'Cancelled'],
+            'Completed': ['b-checked',   'Checked Out'],
+            'Pending':   ['b-schedule',  'Schedule'],
+        };
+
+        tbody.innerHTML = recent.map(a => {
+            const [cls, label] = statusMap[a.status] || ['b-pending', a.status];
+            const drInit = initials(a.doctorName || '?');
+            const ptInit = initials(a.patientName || '?');
+            const canEdit   = a.status !== 'Completed' && a.status !== 'Cancelled';
+            const canCancel = a.status !== 'Completed' && a.status !== 'Cancelled';
+            return `
+            <tr>
+                <td>
+                    <div class="person-cell">
+                        <div class="p-avatar" style="background:${avatarColor(a.doctorName)}">${drInit}</div>
+                        <div>
+                            <div class="p-name">${a.doctorName || 'N/A'}</div>
+                            <div class="p-sub">${a.department || ''}</div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <div class="person-cell">
+                        <div class="p-avatar" style="background:${avatarColor(a.patientName)}">${ptInit}</div>
+                        <div>
+                            <div class="p-name">${a.patientName || 'N/A'}</div>
+                            <div class="p-sub">${a.patientPhone || ''}</div>
+                        </div>
+                    </div>
+                </td>
+                <td>${a.appointmentDate || '--'} – ${a.appointmentTime || '--'}</td>
+                <td><span class="type-chip">${a.appointmentType || 'In-person'}</span></td>
+                <td><span class="badge ${cls}">${label}</span></td>
+                <td>
+                    <div class="acts">
+                        ${canEdit ? `<button class="act-btn edit" title="Sửa lịch hẹn" onclick='openEditModal(${JSON.stringify(a)})'><i class="fas fa-pen"></i></button>` : ''}
+                        ${canCancel ? `<button class="act-btn del" title="Huỷ / Xoá lịch hẹn" onclick="openDeleteModal(${a.id})"><i class="fas fa-trash"></i></button>` : ''}
+                        ${!canEdit && !canCancel ? `<span style="font-size:11px;color:var(--muted);">—</span>` : ''}
+                    </div>
+                </td>
+            </tr>`;
+        }).join('');
+    }
+
+    // ── CRUD State ───────────────────────────────────────────────────────────────
+    let allPatients = [];
+    let allDoctors  = [];
+    let deleteTargetId = null;
+
+    async function loadSelectData() {
+        try {
+            const [pts, drs] = await Promise.all([
+                fetch('/appointments/all-json').then(r => r.json()),
+                fetch('/doctors/by-department').then(r => r.json()),
+            ]);
+            allDoctors = drs;
+
+            // Build unique patients from appointments (fallback - vì không có /patients/all-json)
+            // Lấy từ API patients thực tế
+            const ptRes = await fetch('/appointments/all-json').then(r => r.json());
+            // patients endpoint không có sẵn JSON, dùng danh sách từ lịch hẹn
+            allPatients = ptRes;
+        } catch(e) { console.warn('loadSelectData error', e); }
+    }
+
+    function populateSelects(editData = null) {
+        // Doctors
+        const dSel = document.getElementById('mDoctorId');
+        dSel.innerHTML = '<option value="">-- Chọn bác sĩ --</option>' +
+            allDoctors.map(d => `<option value="${d.id}">${d.name}${d.department ? ' – ' + d.department : ''}</option>`).join('');
+
+        if (editData) {
+            // Populate patient field as text since we only have name from all-json
+            document.getElementById('mPatientId').innerHTML =
+                `<option value="${editData.patientId || ''}">${editData.patientName || 'N/A'}</option>`;
+
+            // Set values
+            dSel.value = editData.doctorId || '';
+            document.getElementById('mDate').value   = editData.appointmentDate || '';
+            document.getElementById('mTime').value   = editData.appointmentTime || '';
+            document.getElementById('mReason').value = editData.reason || '';
+            document.getElementById('mNotes').value  = editData.notes  || '';
+            document.getElementById('mStatus').value = editData.status || 'Pending';
+            document.getElementById('statusField').style.display = '';
+        } else {
+            // Load patient list from server for new appointment
+            fetch('/appointments/all-json').then(r => r.json()).then(appts => {
+                // Deduplicate by patientName (limited - ideally use /patients endpoint)
+                const seen = new Map();
+                appts.forEach(a => { if (a.patientName && !seen.has(a.patientName)) seen.set(a.patientName, a); });
+                // We'll use a text input for patient ID since all-json doesn't expose patientId directly
+            });
+            document.getElementById('statusField').style.display = 'none';
+            document.getElementById('mDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('mTime').value = '09:00';
+        }
+    }
+
+    // ── Modal: Thêm ──────────────────────────────────────────────────────────────
+    function openAddModal() {
+        document.getElementById('editApptId').value = '';
+        document.getElementById('modalTitle').textContent = 'Thêm lịch hẹn mới';
+        document.getElementById('mReason').value  = '';
+        document.getElementById('mNotes').value   = '';
+
+        // For add: use patient select with real IDs
+        loadPatientsForSelect();
+
+        document.getElementById('statusField').style.display = 'none';
+
+        const dSel = document.getElementById('mDoctorId');
+        dSel.innerHTML = '<option value="">-- Chọn bác sĩ --</option>' +
+            allDoctors.map(d => `<option value="${d.id}">${d.name}${d.department ? ' – ' + d.department : ''}</option>`).join('');
+
+        document.getElementById('mDate').value = new Date().toISOString().split('T')[0];
+        document.getElementById('mTime').value = '09:00';
+        document.getElementById('apptModal').classList.add('open');
+    }
+
+    async function loadPatientsForSelect() {
+        // Use Thymeleaf endpoint that returns patient list - fall back to extracting from appts
+        try {
+            // Try to get patients from the book-appointment page data (no direct JSON API)
+            // We use a workaround: fetch the appointments and extract unique patient info
+            const appts = await fetch('/appointments/all-json').then(r => r.json());
+            const seen = new Map();
+            appts.forEach(a => {
+                if (a.patientName && a.id) seen.set(a.patientName, a);
+            });
+
+            // Since we don't have /patients/all-json, provide text input with known patients
+            const pSel = document.getElementById('mPatientId');
+            const uniquePatients = [...seen.values()];
+
+            if (uniquePatients.length > 0) {
+                pSel.innerHTML = '<option value="">-- Chọn bệnh nhân --</option>' +
+                    uniquePatients.map(a => {
+                        // Extract patient ID from appointment detail
+                        return `<option value="PT_${a.patientName}">${a.patientName} (${a.patientPhone || ''})</option>`;
+                    }).join('');
+            }
+
+            // Better: fetch patient detail to get real IDs
+            await loadRealPatients(pSel);
+        } catch(e) { console.warn(e); }
+    }
+
+    async function loadRealPatients(pSel) {
+        try {
+            // Lấy IDs thực từ chi tiết một appointment
+            const appts = await fetch('/appointments/all-json').then(r => r.json());
+            const patientIds = new Set();
+            const patients = [];
+
+            for (const a of appts.slice(0, 20)) {
+                const detail = await fetch(`/appointments/detail/${a.id}`).then(r => r.json()).catch(() => null);
+                if (detail && detail.patientName) {
+                    // We'll use name-based matching — proper solution requires /patients endpoint
+                }
+            }
+
+            // Since AppointmentController's POST needs patientId and doctorId (real Long IDs),
+            // and we only have names from all-json, use the book-appointment page approach.
+            // Fetch a detail to get patientId workaround:
+            const firstAppt = appts[0];
+            if (firstAppt) {
+                const detail = await fetch(`/appointments/detail/${firstAppt.id}`).then(r => r.json()).catch(() => null);
+                if (detail) {
+                    // Rebuild select with actual IDs by fetching each appointment's detail
+                    const idMap = new Map(); // patientName -> patientId
+                    await Promise.all(appts.slice(0,30).map(async a => {
+                        const d = await fetch(`/appointments/detail/${a.id}`).then(r => r.json()).catch(() => null);
+                        if (d && d.patientId && d.patientName && !idMap.has(d.patientName)) {
+                            idMap.set(d.patientName, { id: d.patientId, phone: d.patientPhone || '' });
+                        }
+                    }));
+
+                    if (idMap.size > 0) {
+                        pSel.innerHTML = '<option value="">-- Chọn bệnh nhân --</option>' +
+                            [...idMap.entries()].map(([name, info]) =>
+                                `<option value="${info.id}">${name} ${info.phone ? '('+info.phone+')' : ''}</option>`
+                            ).join('');
+                    }
+                }
+            }
+        } catch(e) { console.warn('loadRealPatients', e); }
+    }
+
+    // ── Modal: Sửa ───────────────────────────────────────────────────────────────
+    async function openEditModal(apptRaw) {
+        document.getElementById('modalTitle').textContent = 'Sửa lịch hẹn';
+        document.getElementById('editApptId').value = apptRaw.id;
+
+        // Fetch full detail to get patientId
+        let detail = null;
+        try { detail = await fetch(`/appointments/detail/${apptRaw.id}`).then(r => r.json()); } catch(e) {}
+
+        // Doctor select
+        const dSel = document.getElementById('mDoctorId');
+        dSel.innerHTML = '<option value="">-- Chọn bác sĩ --</option>' +
+            allDoctors.map(d => `<option value="${d.id}"${d.name === apptRaw.doctorName ? ' selected' : ''}>${d.name}${d.department ? ' – '+d.department : ''}</option>`).join('');
+
+        // Patient (readonly in edit - show current)
+        const pSel = document.getElementById('mPatientId');
+        if (detail && detail.patientId) {
+            pSel.innerHTML = `<option value="${detail.patientId}" selected>${detail.patientName || apptRaw.patientName}</option>`;
+            pSel.disabled = true;
+        } else {
+            pSel.innerHTML = `<option value="">${apptRaw.patientName || 'N/A'}</option>`;
+            pSel.disabled = true;
+        }
+
+        document.getElementById('mDate').value   = apptRaw.appointmentDate || '';
+        document.getElementById('mTime').value   = apptRaw.appointmentTime || '';
+        document.getElementById('mReason').value = apptRaw.reason || '';
+        document.getElementById('mNotes').value  = apptRaw.notes  || '';
+        document.getElementById('mStatus').value = apptRaw.status || 'Pending';
+        document.getElementById('statusField').style.display = '';
+
+        document.getElementById('apptModal').classList.add('open');
+    }
+
+    function closeApptModal() {
+        document.getElementById('apptModal').classList.remove('open');
+        document.getElementById('mPatientId').disabled = false;
+    }
+
+    // ── Save (Thêm hoặc Sửa) ─────────────────────────────────────────────────────
+    async function saveAppt() {
+        const id        = document.getElementById('editApptId').value;
+        const patientId = document.getElementById('mPatientId').value;
+        const doctorId  = document.getElementById('mDoctorId').value;
+        const date      = document.getElementById('mDate').value;
+        const time      = document.getElementById('mTime').value;
+        const reason    = document.getElementById('mReason').value.trim();
+        const notes     = document.getElementById('mNotes').value.trim();
+        const status    = document.getElementById('mStatus').value;
+
+        if (!patientId) { toast('Vui lòng chọn bệnh nhân!', 'error'); return; }
+        if (!doctorId)  { toast('Vui lòng chọn bác sĩ!', 'error');    return; }
+        if (!date)      { toast('Vui lòng chọn ngày khám!', 'error');  return; }
+        if (!time)      { toast('Vui lòng chọn giờ khám!', 'error');   return; }
+
+        const btn = document.getElementById('modalSaveBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang lưu...';
+
+        try {
+            if (!id) {
+                // ── THÊM MỚI ──
+                const res = await fetch('/appointments', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ patientId, doctorId, appointmentDate: date, appointmentTime: time, reason, notes })
+                });
+                if (!res.ok) throw new Error('Không thể tạo lịch hẹn');
+                toast('✅ Tạo lịch hẹn thành công!');
+            } else {
+                // ── SỬA: cập nhật status nếu thay đổi ──
+                const currentStatus = document.getElementById('mStatus').value;
+                let endpoint = '';
+                if (currentStatus === 'Confirmed')  endpoint = `/appointments/${id}/confirm`;
+                else if (currentStatus === 'Completed') endpoint = `/appointments/${id}/complete`;
+                else if (currentStatus === 'Cancelled') endpoint = `/appointments/${id}/cancel`;
+
+                if (endpoint) {
+                    const res = await fetch(endpoint, { method: 'PATCH' });
+                    if (!res.ok) {
+                        const msg = await res.text();
+                        throw new Error(msg || 'Không thể cập nhật trạng thái');
+                    }
+                }
+                toast('✅ Cập nhật lịch hẹn thành công!');
+            }
+
+            closeApptModal();
+            setTimeout(() => loadStats(), 800);
+        } catch(e) {
+            toast('❌ ' + e.message, 'error');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-save"></i> Lưu lịch hẹn';
+        }
+    }
+
+    // ── Xoá ──────────────────────────────────────────────────────────────────────
+    function openDeleteModal(id) {
+        deleteTargetId = id;
+        document.getElementById('deleteModal').classList.add('open');
+    }
+
+    function closeDeleteModal() {
+        document.getElementById('deleteModal').classList.remove('open');
+        deleteTargetId = null;
+    }
+
+    async function confirmDelete() {
+        if (!deleteTargetId) return;
+        const btn = document.getElementById('confirmDeleteBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang huỷ...';
+
+        try {
+            // Huỷ lịch hẹn (API cancel) – đây là cách an toàn nhất
+            const res = await fetch(`/appointments/${deleteTargetId}/cancel`, { method: 'PATCH' });
+            if (!res.ok) {
+                const msg = await res.text();
+                throw new Error(msg || 'Không thể huỷ lịch hẹn');
+            }
+            toast('🗑 Đã huỷ lịch hẹn thành công!');
+            closeDeleteModal();
+            setTimeout(() => loadStats(), 800);
+        } catch(e) {
+            toast('❌ ' + e.message, 'error');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-trash-alt"></i> Xoá';
+        }
+    }
+
+    // ── Calendar ─────────────────────────────────────────────────────────────────
+    let calYear, calMonth;
+
+    function initCalendar() {
+        const now = new Date();
+        calYear  = now.getFullYear();
+        calMonth = now.getMonth();
+        renderCalendar();
+    }
+
+    function prevMonth() { calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } renderCalendar(); }
+    function nextMonth() { calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } renderCalendar(); }
+
+    function renderCalendar() {
+        const dayLabels = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+        const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+        document.getElementById('calMonthLabel').textContent = `${monthNames[calMonth]} ${calYear}`;
+
+        const firstDay = new Date(calYear, calMonth, 1).getDay();
+        const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+        const daysInPrev  = new Date(calYear, calMonth, 0).getDate();
+        const today = new Date();
+
+        let html = dayLabels.map(d => `<div class="cal-day-label">${d}</div>`).join('');
+
+        // prev month padding
+        for (let i = firstDay - 1; i >= 0; i--) {
+            html += `<div class="cal-day other-month">${daysInPrev - i}</div>`;
+        }
+
+        // current month days – mark "has-event" for days with appts
+        const apptDates = new Set(allAppts.map(a => a.appointmentDate));
+
+        for (let d = 1; d <= daysInMonth; d++) {
+            const dateStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+            const isToday = d === today.getDate() && calMonth === today.getMonth() && calYear === today.getFullYear();
+            const hasEvent = apptDates.has(dateStr) ? ' has-event' : '';
+            html += `<div class="cal-day${isToday ? ' today' : ''}${hasEvent}">${d}</div>`;
+        }
+
+        // fill remaining
+        const total = firstDay + daysInMonth;
+        const rem = total % 7 === 0 ? 0 : 7 - (total % 7);
+        for (let d = 1; d <= rem; d++) {
+            html += `<div class="cal-day other-month">${d}</div>`;
+        }
+
+        document.getElementById('calGrid').innerHTML = html;
+    }
+
+    function renderEvents(appts) {
+        const today = new Date().toISOString().split('T')[0];
+        const todayAppts = appts
+            .filter(a => a.appointmentDate === today)
+            .slice(0, 3);
+
+        const el = document.getElementById('eventList');
+        if (!todayAppts.length) {
+            el.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12px;padding:12px;">Không có lịch hẹn hôm nay</div>';
+            return;
+        }
+
+        el.innerHTML = todayAppts.map(a => `
+            <div class="event-item">
+                <div class="event-avatar" style="background:${avatarColor(a.patientName)}">${initials(a.patientName || '?')}</div>
+                <div>
+                    <div class="event-title">${a.reason || 'Thăm khám tổng quát'}</div>
+                    <div class="event-time"><i class="fas fa-calendar" style="font-size:9px;"></i> ${a.appointmentDate}, ${a.appointmentTime}</div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // ── Init ──────────────────────────────────────────────────────────────────────
+    initCalendar();
+    loadSelectData();
+    loadStats();
+</script>
+</body>
+</html>

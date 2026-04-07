@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Báo cáo bệnh nhân – Preclinic</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+    <style>
+        :root {
+            --sidebar-bg: #0f172a;
+            --sidebar-w: 240px;
+            --accent:  #6366f1;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger:  #ef4444;
+            --bg:      #f8fafc;
+            --card:    #ffffff;
+            --border:  #e2e8f0;
+            --text:    #0f172a;
+            --muted:   #64748b;
+            --font:    'Plus Jakarta Sans', sans-serif;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: var(--font); background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+        /* ══ SIDEBAR ══ */
+        .sidebar { width: var(--sidebar-w); background: var(--sidebar-bg); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 200; overflow-y: auto; transition: width 0.25s; }
+        .sidebar-logo { padding: 18px 16px 14px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+        .logo-mark { width: 32px; height: 32px; border-radius: 9px; background: linear-gradient(135deg, #2563eb, #06b6d4); display: flex; align-items: center; justify-content: center; font-size: 15px; color: #fff; font-weight: 800; flex-shrink: 0; }
+        .logo-text { font-size: 15px; font-weight: 800; color: #fff; letter-spacing: -0.3px; }
+        .logo-text span { color: #06b6d4; }
+        .sidebar-collapse { margin-left: auto; color: #475569; cursor: pointer; font-size: 13px; }
+        .sidebar-clinic { margin: 12px 10px 0; background: rgba(255,255,255,0.05); border-radius: 10px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+        .clinic-icon { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg, #6366f1, #8b5cf6); display: flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; font-weight: 700; flex-shrink: 0; }
+        .clinic-name { font-size: 12px; font-weight: 700; color: #e2e8f0; }
+        .clinic-loc  { font-size: 10.5px; color: #64748b; }
+        .clinic-dots { margin-left: auto; color: #475569; cursor: pointer; }
+        .sidebar-nav { padding: 10px 0; flex: 1; }
+        .nav-section { padding: 12px 16px 4px; font-size: 10px; font-weight: 700; color: #334155; text-transform: uppercase; letter-spacing: 0.07em; }
+        .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 16px; text-decoration: none; color: #94a3b8; font-size: 13px; font-weight: 500; border-left: 3px solid transparent; transition: all 0.15s; position: relative; }
+        .nav-item i { width: 15px; text-align: center; font-size: 12.5px; flex-shrink: 0; }
+        .nav-item:hover { color: #e2e8f0; background: rgba(255,255,255,0.04); }
+        .nav-item.active { color: #fff; background: rgba(37,99,235,0.18); border-left-color: var(--accent); }
+        .nav-arrow { margin-left: auto; font-size: 10px; opacity: 0.5; }
+        .nav-badge { margin-left: auto; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px; }
+        .nb-red { background: var(--danger); color: #fff; }
+        .sidebar-footer { padding: 12px; border-top: 1px solid rgba(255,255,255,0.05); }
+        .sidebar-user { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 8px; cursor: pointer; }
+        .sidebar-user:hover { background: rgba(255,255,255,0.04); }
+        .u-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #10b981, #059669); display: flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; font-weight: 700; flex-shrink: 0; }
+        .u-name { font-size: 12.5px; font-weight: 600; color: #e2e8f0; }
+        .u-role { font-size: 10.5px; color: #64748b; }
+        .u-more { margin-left: auto; color: #475569; font-size: 11px; }
+
+        /* ══ MAIN ══ */
+        .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+        /* TOPBAR */
+        .topbar { background: var(--card); border-bottom: 1px solid var(--border); padding: 0 28px; height: 58px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 50; }
+        .breadcrumb { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+        .breadcrumb span { color: var(--text); font-weight: 600; }
+        .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+        .topbar-icon-btn { width: 36px; height: 36px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); display: flex; align-items: center; justify-content: center; color: var(--muted); cursor: pointer; font-size: 14px; }
+        .topbar-avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #6366f1, #818cf8); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+
+        /* ══ CONTENT ══ */
+        .content { padding: 24px 28px; flex: 1; }
+
+        /* PAGE HEADER */
+        .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+        .page-title { font-size: 20px; font-weight: 800; color: var(--text); }
+        .btn-export {
+            display: flex; align-items: center; gap: 7px;
+            background: var(--card); border: 1.5px solid var(--border);
+            border-radius: 9px; padding: 9px 18px;
+            font-size: 13px; font-weight: 600; color: var(--text);
+            cursor: pointer; font-family: var(--font); transition: all 0.15s;
+            position: relative;
+        }
+        .btn-export:hover { background: #f1f5f9; }
+        .btn-export .export-arrow { font-size: 10px; color: var(--muted); }
+
+        /* Export dropdown */
+        .export-menu {
+            display: none; position: absolute; top: calc(100% + 6px); right: 0;
+            background: var(--card); border: 1.5px solid var(--border);
+            border-radius: 10px; min-width: 160px; z-index: 50;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1); overflow: hidden;
+        }
+        .export-menu.open { display: block; }
+        .export-menu a {
+            display: flex; align-items: center; gap: 9px;
+            padding: 10px 16px; font-size: 13px; color: var(--text);
+            text-decoration: none; transition: background 0.12s;
+        }
+        .export-menu a:hover { background: #f8fafc; }
+        .export-menu a i { width: 14px; color: var(--muted); }
+
+        /* ══ STAT CARDS ══ */
+        .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+        .stat-card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 14px; padding: 18px 20px;
+            display: flex; align-items: center; justify-content: space-between;
+            overflow: hidden; position: relative; transition: box-shadow 0.18s;
+        }
+        .stat-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.07); }
+        .stat-left {}
+        .stat-label { font-size: 12px; color: var(--muted); margin-bottom: 5px; white-space: nowrap; }
+        .stat-val { font-size: 26px; font-weight: 800; color: var(--text); line-height: 1; }
+        .stat-trend { font-size: 11.5px; font-weight: 600; margin-top: 6px; display: flex; align-items: center; gap: 4px; }
+        .trend-up   { color: var(--success); }
+        .trend-down { color: var(--danger); }
+        .stat-trend .trend-label { color: var(--muted); font-weight: 400; }
+        .stat-icon-wrap { width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+        .si-blue   { background: #dbeafe; color: #3b82f6; }
+        .si-green  { background: #d1fae5; color: #10b981; }
+        .si-yellow { background: #fef3c7; color: #d97706; }
+        .si-red    { background: #fee2e2; color: #ef4444; }
+
+        /* Sparkline */
+        .stat-spark { position: absolute; right: 0; bottom: 0; opacity: 0.15; pointer-events: none; }
+
+        /* ══ FILTER SECTION ══ */
+        .filter-section {
+            background: var(--card); border: 1.5px solid var(--border);
+            border-radius: 14px; padding: 20px 24px; margin-bottom: 18px;
+        }
+        .filter-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+        .filter-grid-2 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+
+        .field-label { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 7px; }
+        .field-input {
+            width: 100%; border: 1.5px solid var(--border); border-radius: 9px;
+            padding: 9px 13px; font-size: 13px; font-family: var(--font);
+            color: var(--text); background: var(--bg); outline: none;
+            transition: border-color 0.15s;
+        }
+        .field-input:focus { border-color: var(--accent); background: #fff; }
+
+        /* Date range */
+        .date-range-wrap { position: relative; }
+        .date-range-wrap i { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 13px; pointer-events: none; }
+        .date-range-input { padding-right: 36px; }
+
+        /* Status tags row */
+        .status-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .status-tag {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: #f1f5f9; border: 1.5px solid var(--border);
+            border-radius: 20px; padding: 5px 12px;
+            font-size: 12.5px; font-weight: 600; color: var(--muted);
+            cursor: pointer; transition: all 0.15s; user-select: none;
+        }
+        .status-tag.active-pending   { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+        .status-tag.active-confirmed { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
+        .status-tag.active-completed { background: #dcfce7; border-color: #86efac; color: #166534; }
+        .status-tag.active-cancelled { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+        .status-tag .tag-x { font-size: 10px; opacity: 0.6; margin-left: 2px; }
+        .status-tag .tag-x:hover { opacity: 1; }
+
+        /* Filter footer */
+        .filter-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; padding-top: 14px; border-top: 1px solid #f1f5f9; }
+        .btn-reset { background: none; border: 1.5px solid var(--border); border-radius: 9px; padding: 9px 18px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; font-family: var(--font); transition: all 0.15s; }
+        .btn-reset:hover { border-color: var(--muted); color: var(--text); }
+        .btn-run {
+            display: flex; align-items: center; gap: 8px;
+            background: #1e293b; color: #fff;
+            border: none; border-radius: 9px; padding: 10px 22px;
+            font-size: 13px; font-weight: 700; cursor: pointer; font-family: var(--font);
+            transition: background 0.15s;
+        }
+        .btn-run:hover { background: #0f172a; }
+        .btn-run i { font-size: 11px; }
+
+        /* ══ TABLE ══ */
+        .table-wrap { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; overflow: hidden; }
+        .table-toolbar { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .table-title-row { display: flex; align-items: center; gap: 10px; }
+        .table-title { font-size: 14px; font-weight: 800; }
+        .record-count { font-size: 12px; color: var(--muted); background: var(--bg); border: 1.5px solid var(--border); border-radius: 20px; padding: 3px 12px; }
+        .table-search { display: flex; align-items: center; gap: 8px; border: 1.5px solid var(--border); border-radius: 9px; padding: 8px 13px; background: var(--bg); }
+        .table-search input { border: none; background: none; outline: none; font-size: 13px; font-family: var(--font); color: var(--text); width: 200px; }
+        .table-search input::placeholder { color: #94a3b8; }
+        .table-search i { color: var(--muted); font-size: 13px; }
+
+        table { width: 100%; border-collapse: collapse; }
+        thead th { background: #f8fafc; padding: 11px 16px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; text-align: left; border-bottom: 1.5px solid var(--border); white-space: nowrap; }
+        thead th.sortable { cursor: pointer; user-select: none; }
+        thead th.sortable:hover { color: var(--accent); }
+        thead th .sort-icon { font-size: 9px; margin-left: 4px; opacity: 0.5; }
+        tbody tr { border-bottom: 1px solid #f1f5f9; transition: background 0.12s; }
+        tbody tr:last-child { border-bottom: none; }
+        tbody tr:hover { background: #fafbff; }
+        td { padding: 13px 16px; font-size: 13px; vertical-align: middle; }
+
+        /* Patient cell */
+        .pt-cell { display: flex; align-items: center; gap: 10px; }
+        .pt-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0; }
+        .pt-name { font-weight: 700; color: var(--text); font-size: 13px; }
+        .pt-id   { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+        /* Doctor cell */
+        .doc-wrap { display: flex; align-items: center; gap: 8px; }
+        .doc-dot { width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #6366f1, #818cf8); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; flex-shrink: 0; }
+        .doc-name { font-weight: 600; color: var(--text); font-size: 13px; }
+        .doc-dept { font-size: 11px; color: var(--muted); }
+
+        /* Status badge */
+        .badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 20px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+        .badge-active    { background: #dcfce7; color: #166534; }
+        .badge-inactive  { background: #fee2e2; color: #991b1b; }
+        .badge-pending   { background: #fef3c7; color: #92400e; }
+        .badge-confirmed { background: #eff6ff; color: #1d4ed8; }
+        .badge-completed { background: #dcfce7; color: #166534; }
+        .badge-cancelled { background: #fee2e2; color: #991b1b; }
+        .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+        /* Phone cell */
+        .phone-cell { display: flex; flex-direction: column; gap: 2px; }
+        .phone-val { font-weight: 500; color: var(--text); }
+        .email-val { font-size: 11px; color: var(--muted); }
+
+        /* Last appt cell */
+        .last-appt { font-weight: 500; color: var(--text); }
+        .appt-ago  { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+        /* Empty state */
+        .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+        .empty-state i { font-size: 36px; margin-bottom: 12px; display: block; color: #cbd5e1; }
+        .empty-state p { font-size: 14px; font-weight: 600; color: var(--muted); }
+        .empty-state small { font-size: 12px; color: #94a3b8; }
+
+        /* Loading row */
+        .loading-row td { text-align: center; padding: 40px; color: var(--muted); font-size: 13px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .spinner { display: inline-block; width: 18px; height: 18px; border: 2.5px solid #e2e8f0; border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; margin-right: 8px; vertical-align: middle; }
+
+        /* ══ PAGINATION ══ */
+        .table-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+        .show-select { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+        .show-select select { border: 1.5px solid var(--border); border-radius: 7px; padding: 5px 10px; font-size: 13px; font-family: var(--font); background: var(--bg); color: var(--text); outline: none; cursor: pointer; }
+        .show-select select:focus { border-color: var(--accent); }
+        .pagination { display: flex; align-items: center; gap: 4px; }
+        .page-btn {
+            width: 34px; height: 34px; border-radius: 8px;
+            border: 1.5px solid var(--border); background: var(--card);
+            font-size: 13px; font-weight: 600; color: var(--muted);
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            transition: all 0.15s; font-family: var(--font);
+        }
+        .page-btn:hover:not(:disabled):not(.active) { border-color: var(--accent); color: var(--accent); }
+        .page-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+        .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .page-ellipsis { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--muted); }
+
+        /* Result info */
+        .result-info { font-size: 12.5px; color: var(--muted); }
+        .result-info strong { color: var(--text); }
+
+        /* Toast */
+        #toastWrap { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+        .toast { padding: 12px 18px; border-radius: 10px; font-size: 13px; font-weight: 600; color: #fff; background: #1e293b; box-shadow: 0 4px 20px rgba(0,0,0,0.15); animation: slideUp 0.3s ease; }
+        .toast.success { background: #10b981; }
+        .toast.error   { background: var(--danger); }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══ -->
+<aside class="sidebar">
+    <div class="sidebar-logo">
+        <div class="logo-mark">+</div>
+        <div class="logo-text">Pre<span>clinic</span></div>
+        <i class="fas fa-angles-left sidebar-collapse"></i>
+    </div>
+
+    <div class="sidebar-clinic">
+        <div class="clinic-icon">S</div>
+        <div>
+            <div class="clinic-name">Trustcare Clinic</div>
+            <div class="clinic-loc">Las Vegas</div>
+        </div>
+        <i class="fas fa-ellipsis-vertical clinic-dots"></i>
+    </div>
+
+    <nav class="sidebar-nav">
+        <div class="nav-section">Main Menu</div>
+        <a href="/admin-dashboard" class="nav-item">
+            <i class="fas fa-th-large"></i> Tổng quan <i class="fas fa-chevron-right nav-arrow"></i>
+        </a>
+        <a href="/doctors" class="nav-item">
+            <i class="fas fa-user-md"></i> Bác sĩ <i class="fas fa-chevron-right nav-arrow"></i>
+        </a>
+        <a href="/dashboard?from=admin" class="nav-item">
+            <i class="fas fa-users"></i> Bệnh nhân <i class="fas fa-chevron-right nav-arrow"></i>
+        </a>
+        <a href="/admin-appointments" class="nav-item">
+            <i class="fas fa-calendar-alt"></i> Quản lý Lịch khám <i class="fas fa-chevron-right nav-arrow"></i>
+        </a>
+        <a href="/admin-services" class="nav-item">
+            <i class="fas fa-concierge-bell"></i> Dịch vụ <i class="fas fa-chevron-right nav-arrow"></i>
+        </a>
+        <a href="/admin-users" class="nav-item">
+            <i class="fas fa-user-circle"></i> Tài khoản <i class="fas fa-chevron-right nav-arrow"></i>
+        </a>
+        <a href="/patient-report" class="nav-item active">
+            <i class="fas fa-file-medical"></i> Báo cáo bệnh nhân <i class="fas fa-chevron-right nav-arrow"></i>
+        </a>
+        <a href="#" class="nav-item">
+            <i class="fas fa-cash-register"></i> Quản lý kế toán <i class="fas fa-chevron-right nav-arrow"></i>
+        </a>
+        <a href="#" class="nav-item">
+            <i class="fas fa-question-circle"></i> Hỗ trợ
+        </a>
+    </nav>
+
+    <div class="sidebar-footer">
+        <div class="sidebar-user">
+            <div class="u-avatar">AD</div>
+            <div>
+                <div class="u-name">Admin</div>
+                <div class="u-role">Administrator</div>
+            </div>
+            <i class="fas fa-ellipsis-vertical u-more"></i>
+        </div>
+    </div>
+</aside>
+
+<!-- ══ MAIN ══ -->
+<div class="main">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+        <div class="breadcrumb">
+            Main Dashboard &rsaquo; <span>Báo cáo bệnh nhân</span>
+        </div>
+        <div class="topbar-right">
+            <div class="topbar-icon-btn"><i class="fas fa-search"></i></div>
+            <div class="topbar-icon-btn"><i class="fas fa-bell"></i></div>
+            <div class="topbar-avatar">A</div>
+        </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+        <!-- PAGE HEADER -->
+        <div class="page-header">
+            <div class="page-title">Báo cáo bệnh nhân</div>
+            <div style="position:relative;">
+                <button class="btn-export" onclick="toggleExport()">
+                    <i class="fas fa-download"></i> Export
+                    <i class="fas fa-chevron-down export-arrow"></i>
+                </button>
+                <div class="export-menu" id="exportMenu">
+                    <a href="#" onclick="exportCSV(); return false;"><i class="fas fa-file-csv"></i> Xuất CSV</a>
+                    <a href="#" onclick="exportPrint(); return false;"><i class="fas fa-print"></i> In báo cáo</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- STAT CARDS -->
+        <div class="stat-row">
+            <div class="stat-card">
+                <div class="stat-left">
+                    <div class="stat-label">Tổng bệnh nhân</div>
+                    <div class="stat-val" th:text="${totalPatients}">0</div>
+                    <div class="stat-trend trend-up">
+                        <i class="fas fa-arrow-up"></i>
+                        <span th:text="${newThisMonth + ' mới tháng này'}">0 mới tháng này</span>
+                    </div>
+                </div>
+                <div class="stat-icon-wrap si-blue"><i class="fas fa-users"></i></div>
+                <svg class="stat-spark" width="80" height="40" viewBox="0 0 80 40">
+                    <polyline points="0,38 15,28 30,32 45,18 60,22 80,8" fill="none" stroke="#3b82f6" stroke-width="2"/>
+                </svg>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-left">
+                    <div class="stat-label">Bệnh nhân mới</div>
+                    <div class="stat-val" th:text="${newThisMonth}">0</div>
+                    <div class="stat-trend trend-up">
+                        <i class="fas fa-arrow-up"></i>
+                        <span>so với <span th:text="${newLastMonth}">0</span> tháng trước</span>
+                    </div>
+                </div>
+                <div class="stat-icon-wrap si-green"><i class="fas fa-user-plus"></i></div>
+                <svg class="stat-spark" width="80" height="40" viewBox="0 0 80 40">
+                    <polyline points="0,35 20,30 35,20 50,25 65,10 80,5" fill="none" stroke="#10b981" stroke-width="2"/>
+                </svg>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-left">
+                    <div class="stat-label">Lịch hẹn đã đặt</div>
+                    <div class="stat-val" th:text="${totalAppointments}">0</div>
+                    <div class="stat-trend trend-up">
+                        <i class="fas fa-arrow-up"></i>
+                        <span th:text="${apptThisMonth + ' lịch tháng này'}">0 lịch tháng này</span>
+                    </div>
+                </div>
+                <div class="stat-icon-wrap si-yellow"><i class="fas fa-calendar-check"></i></div>
+                <svg class="stat-spark" width="80" height="40" viewBox="0 0 80 40">
+                    <polyline points="0,30 20,25 35,28 50,15 65,18 80,8" fill="none" stroke="#f59e0b" stroke-width="2"/>
+                </svg>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-left">
+                    <div class="stat-label">Bệnh nhân tái khám</div>
+                    <div class="stat-val" th:text="${followUpCount}">0</div>
+                    <div class="stat-trend trend-down">
+                        <i class="fas fa-redo-alt"></i>
+                        <span>lịch tái khám</span>
+                    </div>
+                </div>
+                <div class="stat-icon-wrap si-red"><i class="fas fa-redo-alt"></i></div>
+                <svg class="stat-spark" width="80" height="40" viewBox="0 0 80 40">
+                    <polyline points="0,15 20,20 35,12 50,22 65,16 80,10" fill="none" stroke="#ef4444" stroke-width="2"/>
+                </svg>
+            </div>
+        </div>
+
+        <!-- FILTER SECTION -->
+        <div class="filter-section">
+            <div class="filter-grid">
+                <!-- Ngày -->
+                <div>
+                    <div class="field-label">Ngày</div>
+                    <div class="date-range-wrap">
+                        <input type="text" class="field-input date-range-input" id="filterDateFrom"
+                               placeholder="Từ ngày (yyyy-MM-dd)" />
+                    </div>
+                </div>
+                <!-- Bệnh nhân -->
+                <div>
+                    <div class="field-label">Bệnh nhân</div>
+                    <input type="text" class="field-input" id="filterPatientName" placeholder="Tìm tên bệnh nhân..." />
+                </div>
+                <!-- Địa điểm -->
+                <div>
+                    <div class="field-label">Địa điểm</div>
+                    <input type="text" class="field-input" id="filterCity" placeholder="Thành phố..." />
+                </div>
+            </div>
+
+            <div class="filter-grid-2">
+                <!-- Bác sĩ phụ trách -->
+                <div>
+                    <div class="field-label">Bác sĩ phụ trách</div>
+                    <select class="field-input" id="filterDoctor">
+                        <option value="">Tất cả bác sĩ</option>
+                        <option th:each="d : ${doctors}"
+                                th:value="${d.id}"
+                                th:text="${d.name}"></option>
+                    </select>
+                </div>
+                <!-- Chức vụ / Giới tính -->
+                <div>
+                    <div class="field-label">Giới tính</div>
+                    <select class="field-input" id="filterGender">
+                        <option value="">Tất cả</option>
+                        <option value="Nam">Nam</option>
+                        <option value="Nữ">Nữ</option>
+                        <option value="Other">Khác</option>
+                    </select>
+                </div>
+                <!-- Trạng thái -->
+                <div>
+                    <div class="field-label">Trạng thái lịch hẹn</div>
+                    <div class="status-row" id="statusTags">
+                        <span class="status-tag" data-val="Pending"   onclick="toggleStatus(this)">Pending</span>
+                        <span class="status-tag" data-val="Confirmed" onclick="toggleStatus(this)">Confirmed</span>
+                        <span class="status-tag" data-val="Completed" onclick="toggleStatus(this)">Complete</span>
+                        <span class="status-tag" data-val="Cancelled" onclick="toggleStatus(this)">Cancelled</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="filter-footer">
+                <button class="btn-reset" onclick="resetFilters()"><i class="fas fa-undo" style="margin-right:6px;"></i>Đặt lại</button>
+                <button class="btn-run" onclick="runReport()">
+                    <i class="fas fa-play"></i> Run Report
+                </button>
+            </div>
+        </div>
+
+        <!-- TABLE -->
+        <div class="table-wrap">
+            <div class="table-toolbar">
+                <div class="table-title-row">
+                    <div class="table-title">Danh sách bệnh nhân</div>
+                    <span class="record-count" id="recordCount">— kết quả</span>
+                </div>
+                <div class="table-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Tìm nhanh..." id="tableSearch" oninput="quickSearch()" />
+                </div>
+            </div>
+
+            <table>
+                <thead>
+                <tr>
+                    <th class="sortable" onclick="sortTable('name')">Bệnh nhân <i class="fas fa-sort sort-icon"></i></th>
+                    <th>Tuổi / Giới tính</th>
+                    <th>Số điện thoại</th>
+                    <th class="sortable" onclick="sortTable('doctorName')">Bác sĩ <i class="fas fa-sort sort-icon"></i></th>
+                    <th>Địa chỉ</th>
+                    <th class="sortable" onclick="sortTable('lastAppt')">Lần khám cuối <i class="fas fa-sort sort-icon"></i></th>
+                    <th>Trạng thái</th>
+                </tr>
+                </thead>
+                <tbody id="tableBody">
+                <tr class="loading-row">
+                    <td colspan="7">
+                        <span class="spinner"></span> Nhấn "Run Report" để tải dữ liệu...
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+
+            <div class="table-footer">
+                <div class="show-select">
+                    Hiện
+                    <select id="pageSize" onchange="renderTable()">
+                        <option value="10" selected>10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                    kết quả
+                </div>
+                <div class="result-info" id="resultInfo"></div>
+                <div class="pagination" id="pagination"></div>
+            </div>
+        </div>
+
+    </div>
+    <!-- /content -->
+</div>
+<!-- /main -->
+
+<div id="toastWrap"></div>
+
+<script>
+    // ── State ──────────────────────────────────────────────────────────────
+    let allData    = [];    // dữ liệu gốc từ API
+    let filtered   = [];    // sau khi filter
+    let displayed  = [];    // sau khi quick search
+    let currentPage = 1;
+    let sortKey     = '';
+    let sortAsc     = true;
+    let activeStatuses = new Set();
+
+    // ── Màu avatar ngẫu nhiên theo tên ──
+    const avatarColors = ['#6366f1','#10b981','#f59e0b','#3b82f6','#ef4444','#8b5cf6','#14b8a6','#f97316'];
+    function avatarColor(name) {
+        let h = 0;
+        for (let c of (name||'?')) h = (h * 31 + c.charCodeAt(0)) & 0xffff;
+        return avatarColors[h % avatarColors.length];
+    }
+    function initials(name) {
+        const parts = name.trim().split(' ');
+        return parts.length >= 2
+            ? parts[0][0].toUpperCase() + parts[parts.length-1][0].toUpperCase()
+            : (name[0] || '?').toUpperCase();
+    }
+
+    // ── Toggle status tag ──────────────────────────────────────────────────
+    function toggleStatus(el) {
+        const val = el.dataset.val;
+        if (activeStatuses.has(val)) {
+            activeStatuses.delete(val);
+            el.className = 'status-tag';
+        } else {
+            activeStatuses.add(val);
+            el.className = `status-tag active-${val.toLowerCase()}`;
+        }
+    }
+
+    // ── Run Report ─────────────────────────────────────────────────────────
+    async function runReport() {
+        const btn = document.querySelector('.btn-run');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span> Đang tải...';
+
+        // Build query params
+        const params = new URLSearchParams();
+        const dateFrom = document.getElementById('filterDateFrom').value.trim();
+        const doctor   = document.getElementById('filterDoctor').value;
+        if (dateFrom) params.set('dateFrom', dateFrom);
+        if (doctor)   params.set('doctorId', doctor);
+        if (activeStatuses.size === 1) params.set('status', [...activeStatuses][0]);
+
+        try {
+            const res = await fetch('/patient-report/data?' + params.toString());
+            if (!res.ok) throw new Error('Lỗi server');
+            allData = await res.json();
+
+            // Apply client-side filters
+            applyFilters();
+            showToast('✅ Tải ' + allData.length + ' bệnh nhân thành công', 'success');
+        } catch(e) {
+            showToast('❌ Không thể tải dữ liệu: ' + e.message, 'error');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-play"></i> Run Report';
+        }
+    }
+
+    // ── Client-side filter ─────────────────────────────────────────────────
+    function applyFilters() {
+        const nameQ   = document.getElementById('filterPatientName').value.trim().toLowerCase();
+        const cityQ   = document.getElementById('filterCity').value.trim().toLowerCase();
+        const gender  = document.getElementById('filterGender').value;
+
+        filtered = allData.filter(r => {
+            if (nameQ  && !r.name.toLowerCase().includes(nameQ))   return false;
+            if (cityQ  && !r.address.toLowerCase().includes(cityQ)) return false;
+            if (gender && r.gender !== gender)                       return false;
+            if (activeStatuses.size > 0 && !activeStatuses.has(r.apptStatus)) return false;
+            return true;
+        });
+
+        currentPage = 1;
+        renderTable();
+    }
+
+    // ── Quick search (table-level) ─────────────────────────────────────────
+    function quickSearch() {
+        const q = document.getElementById('tableSearch').value.trim().toLowerCase();
+        displayed = q
+            ? filtered.filter(r =>
+                r.name.toLowerCase().includes(q)   ||
+                (r.phone||'').includes(q)           ||
+                (r.doctorName||'').toLowerCase().includes(q) ||
+                (r.address||'').toLowerCase().includes(q))
+            : [...filtered];
+        currentPage = 1;
+        renderRows();
+        renderPagination();
+        updateCounts();
+    }
+
+    // ── Sort ───────────────────────────────────────────────────────────────
+    function sortTable(key) {
+        if (sortKey === key) sortAsc = !sortAsc;
+        else { sortKey = key; sortAsc = true; }
+        filtered.sort((a, b) => {
+            const va = (a[key] || '').toString().toLowerCase();
+            const vb = (b[key] || '').toString().toLowerCase();
+            return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+        });
+        renderTable();
+    }
+
+    // ── Render full table ──────────────────────────────────────────────────
+    function renderTable() {
+        displayed = [...filtered];
+        const q = document.getElementById('tableSearch').value.trim().toLowerCase();
+        if (q) {
+            displayed = displayed.filter(r =>
+                r.name.toLowerCase().includes(q) ||
+                (r.phone||'').includes(q) ||
+                (r.doctorName||'').toLowerCase().includes(q) ||
+                (r.address||'').toLowerCase().includes(q));
+        }
+        renderRows();
+        renderPagination();
+        updateCounts();
+    }
+
+    function pageSize() { return parseInt(document.getElementById('pageSize').value); }
+
+    function renderRows() {
+        const ps    = pageSize();
+        const start = (currentPage - 1) * ps;
+        const page  = displayed.slice(start, start + ps);
+        const body  = document.getElementById('tableBody');
+
+        if (!displayed.length) {
+            body.innerHTML = `
+                <tr><td colspan="7">
+                    <div class="empty-state">
+                        <i class="fas fa-search"></i>
+                        <p>Không tìm thấy kết quả</p>
+                        <small>Thử thay đổi bộ lọc hoặc nhấn "Run Report"</small>
+                    </div>
+                </td></tr>`;
+            return;
+        }
+
+        body.innerHTML = page.map(r => {
+            const color   = avatarColor(r.name);
+            const init    = initials(r.name);
+            const docInit = r.doctorName && r.doctorName !== '—' ? r.doctorName[0].toUpperCase() : 'D';
+
+            // Status badge cho lịch hẹn
+            const apptBadges = {
+                'Pending':   'badge-pending',
+                'Confirmed': 'badge-confirmed',
+                'Completed': 'badge-completed',
+                'Cancelled': 'badge-cancelled',
+            };
+            const apptLabels = {
+                'Pending':   'Chờ xác nhận',
+                'Confirmed': 'Đã xác nhận',
+                'Completed': 'Đã khám',
+                'Cancelled': 'Đã huỷ',
+            };
+            const apptBadge = r.apptStatus
+                ? `<span class="badge ${apptBadges[r.apptStatus]||'badge-pending'}">
+                       <span class="badge-dot"></span>
+                       ${apptLabels[r.apptStatus]||r.apptStatus}
+                   </span>`
+                : `<span class="badge badge-active"><span class="badge-dot"></span>Active</span>`;
+
+            // Format date
+            const lastDate = r.lastAppt && r.lastAppt !== 'Chưa khám'
+                ? formatDate(r.lastAppt)
+                : '<span style="color:#94a3b8;">Chưa khám</span>';
+
+            return `
+            <tr>
+                <td>
+                    <div class="pt-cell">
+                        <div class="pt-avatar" style="background:${color}">${init}</div>
+                        <div>
+                            <div class="pt-name">${r.name}</div>
+                            <div class="pt-id">#PT${String(r.id).padStart(4,'0')}</div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <div style="font-weight:600;">${r.age != null ? r.age : '—'}</div>
+                    <div style="font-size:11px;color:var(--muted);">${r.gender||'N/A'}</div>
+                </td>
+                <td>
+                    <div class="phone-cell">
+                        <div class="phone-val">${r.phone||'N/A'}</div>
+                        <div class="email-val">${r.email||''}</div>
+                    </div>
+                </td>
+                <td>
+                    <div class="doc-wrap">
+                        <div class="doc-dot">${docInit}</div>
+                        <div>
+                            <div class="doc-name">${r.doctorName !== '—' ? 'Dr. ' + r.doctorName : '—'}</div>
+                            <div class="doc-dept">${r.department||''}</div>
+                        </div>
+                    </div>
+                </td>
+                <td style="color:var(--muted);font-size:12.5px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.address||'N/A'}</td>
+                <td>
+                    <div class="last-appt">${lastDate}</div>
+                </td>
+                <td>${apptBadge}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    function formatDate(s) {
+        if (!s || s === 'Chưa khám') return s;
+        try {
+            const d = new Date(s + 'T00:00:00');
+            return d.toLocaleDateString('vi-VN', { day: '2-digit', month: 'short', year: 'numeric' });
+        } catch { return s; }
+    }
+
+    function renderPagination() {
+        const ps    = pageSize();
+        const total = Math.ceil(displayed.length / ps) || 1;
+        const pag   = document.getElementById('pagination');
+
+        let html = `<button class="page-btn" ${currentPage===1?'disabled':''} onclick="goPage(${currentPage-1})">
+            <i class="fas fa-chevron-left"></i></button>`;
+
+        for (let i = 1; i <= total; i++) {
+            if (total > 7 && i > 2 && i < total - 1 && Math.abs(i - currentPage) > 1) {
+                if (i === 3 || i === total - 2) html += `<span class="page-ellipsis">…</span>`;
+                continue;
+            }
+            html += `<button class="page-btn ${i===currentPage?'active':''}" onclick="goPage(${i})">${i}</button>`;
+        }
+
+        html += `<button class="page-btn" ${currentPage===total?'disabled':''} onclick="goPage(${currentPage+1})">
+            <i class="fas fa-chevron-right"></i></button>`;
+
+        pag.innerHTML = html;
+    }
+
+    function goPage(p) {
+        const ps    = pageSize();
+        const total = Math.ceil(displayed.length / ps) || 1;
+        currentPage = Math.max(1, Math.min(p, total));
+        renderRows();
+        renderPagination();
+        updateCounts();
+    }
+
+    function updateCounts() {
+        const ps    = pageSize();
+        const start = (currentPage - 1) * ps + 1;
+        const end   = Math.min(currentPage * ps, displayed.length);
+        document.getElementById('recordCount').textContent = displayed.length + ' kết quả';
+        document.getElementById('resultInfo').innerHTML =
+            displayed.length
+                ? `Hiện <strong>${start}–${end}</strong> / <strong>${displayed.length}</strong>`
+                : '';
+    }
+
+    // ── Reset filters ──────────────────────────────────────────────────────
+    function resetFilters() {
+        document.getElementById('filterDateFrom').value   = '';
+        document.getElementById('filterPatientName').value= '';
+        document.getElementById('filterCity').value       = '';
+        document.getElementById('filterDoctor').value     = '';
+        document.getElementById('filterGender').value     = '';
+        document.getElementById('tableSearch').value      = '';
+        activeStatuses.clear();
+        document.querySelectorAll('.status-tag').forEach(t => t.className = 'status-tag');
+        filtered  = [...allData];
+        displayed = [...allData];
+        currentPage = 1;
+        renderTable();
+        showToast('🔄 Đã đặt lại bộ lọc');
+    }
+
+    // ── Export CSV ─────────────────────────────────────────────────────────
+    function exportCSV() {
+        if (!displayed.length) { showToast('Không có dữ liệu để xuất', 'error'); return; }
+        const headers = ['ID','Tên','Tuổi','Giới tính','Điện thoại','Email','Bác sĩ','Địa chỉ','Lần khám cuối','Trạng thái'];
+        const rows    = displayed.map(r => [
+            '#PT' + String(r.id).padStart(4,'0'),
+            r.name, r.age||'', r.gender||'',
+            r.phone||'', r.email||'',
+            r.doctorName !== '—' ? 'Dr. ' + r.doctorName : '',
+            r.address||'', r.lastAppt||'', r.apptStatus||''
+        ]);
+        const csv = [headers, ...rows]
+            .map(row => row.map(v => `"${String(v).replace(/"/g,'""')}"`).join(','))
+            .join('\n');
+        const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url  = URL.createObjectURL(blob);
+        const a    = document.createElement('a');
+        a.href = url; a.download = 'patient-report.csv'; a.click();
+        URL.revokeObjectURL(url);
+        toggleExport();
+        showToast('✅ Đã xuất CSV thành công', 'success');
+    }
+
+    function exportPrint() {
+        toggleExport();
+        window.print();
+    }
+
+    // ── Export dropdown ────────────────────────────────────────────────────
+    function toggleExport() {
+        document.getElementById('exportMenu').classList.toggle('open');
+    }
+    document.addEventListener('click', e => {
+        if (!e.target.closest('[onclick="toggleExport()"]') && !e.target.closest('#exportMenu')) {
+            document.getElementById('exportMenu').classList.remove('open');
+        }
+    });
+
+    // ── Toast ──────────────────────────────────────────────────────────────
+    function showToast(msg, type = 'info') {
+        const wrap = document.getElementById('toastWrap');
+        const t    = document.createElement('div');
+        t.className = 'toast ' + (type === 'success' ? 'success' : type === 'error' ? 'error' : '');
+        t.textContent = msg;
+        wrap.appendChild(t);
+        setTimeout(() => t.remove(), 3500);
+    }
+
+    // ── Auto load khi trang mở ─────────────────────────────────────────────
+    window.addEventListener('load', () => { runReport(); });
+</script>
+</body>
+</html>
