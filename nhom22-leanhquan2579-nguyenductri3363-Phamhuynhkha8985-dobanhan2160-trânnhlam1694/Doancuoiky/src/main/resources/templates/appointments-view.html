@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Appointments</title>
+    <meta charset="UTF-8">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: #f8f9fc;
+            font-family: 'DM Sans', sans-serif;
+            color: #1a1d23;
+            min-height: 100vh;
+        }
+
+
+        /* ══ SIDEBAR ══ */
+        :root { --sidebar-w: 240px; }
+        body { display: flex; }
+        .sidebar { width: var(--sidebar-w); background: #0f172a; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 100; }
+        .sidebar-logo { padding: 20px 20px 16px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.07); }
+        .logo-icon { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #6366f1, #22d3ee); display: flex; align-items: center; justify-content: center; font-size: 16px; color: #fff; flex-shrink: 0; }
+        .logo-text { font-size: 16px; font-weight: 800; color: #fff; font-family: 'Plus Jakarta Sans', sans-serif; }
+        .logo-text span { color: #22d3ee; }
+        .sidebar-clinic { margin: 14px 14px 0; background: rgba(255,255,255,0.06); border-radius: 10px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+        .clinic-avatar { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #6366f1, #818cf8); display: flex; align-items: center; justify-content: center; font-size: 13px; color: #fff; font-weight: 700; flex-shrink: 0; }
+        .clinic-name { font-size: 12.5px; font-weight: 600; color: #e2e8f0; }
+        .clinic-loc { font-size: 11px; color: #64748b; }
+        .sidebar-nav { padding: 16px 0; flex: 1; overflow-y: auto; }
+        .nav-label { font-size: 10px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.08em; padding: 6px 20px 4px; font-family: 'Plus Jakarta Sans', sans-serif; }
+        .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 20px; text-decoration: none; color: #94a3b8; font-size: 13px; font-weight: 500; border-left: 3px solid transparent; transition: all 0.18s; font-family: 'Plus Jakarta Sans', sans-serif; }
+        .nav-item:hover { color: #e2e8f0; background: rgba(255,255,255,0.04); }
+        .nav-item.active { color: #fff; background: rgba(99,102,241,0.15); border-left-color: #6366f1; }
+        .nav-item i { width: 16px; text-align: center; font-size: 13px; flex-shrink: 0; }
+        .nav-badge { margin-left: auto; background: #ef4444; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 10px; }
+        .nav-badge.yellow { background: #f59e0b; }
+        .sidebar-footer { padding: 14px; border-top: 1px solid rgba(255,255,255,0.06); }
+        .sidebar-user { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-radius: 10px; }
+        .user-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #10b981, #059669); display: flex; align-items: center; justify-content: center; font-size: 13px; color: #fff; font-weight: 700; flex-shrink: 0; }
+        .user-name { font-size: 13px; font-weight: 600; color: #e2e8f0; }
+        .user-role { font-size: 11px; color: #64748b; }
+
+        /* ══ MAIN OFFSET ══ */
+        .main-content { margin-left: var(--sidebar-w); flex: 1; min-height: 100vh; }
+        .page-wrap { max-width: 100%; padding: 28px 28px; }
+
+        /* ── PAGE WRAPPER ── */
+        .page-wrap { max-width: 1200px; margin: 0 auto; padding: 32px 24px; }
+
+        /* ── TOP BAR ── */
+        .top-bar {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 24px;
+        }
+        .page-title { font-size: 22px; font-weight: 700; color: #111827; }
+
+        .top-actions { display: flex; gap: 10px; align-items: center; }
+
+        .btn-export {
+            display: flex; align-items: center; gap: 6px;
+            border: 1.5px solid #e2e8f0; background: #fff;
+            border-radius: 9px; padding: 9px 16px;
+            font-size: 13.5px; font-weight: 500; color: #374151;
+            cursor: pointer; transition: all .15s;
+        }
+        .btn-export:hover { background: #f1f5f9; }
+
+        .btn-view-toggle {
+            display: flex; border: 1.5px solid #e2e8f0; background: #fff;
+            border-radius: 9px; overflow: hidden;
+        }
+        .btn-view-toggle button {
+            border: none; background: transparent;
+            padding: 9px 12px; font-size: 14px; color: #9ca3af;
+            cursor: pointer; transition: all .15s;
+        }
+        .btn-view-toggle button.active,
+        .btn-view-toggle button:hover { background: #f1f5f9; color: #3b82f6; }
+
+        .btn-new {
+            display: flex; align-items: center; gap: 7px;
+            background: #2563eb; color: #fff;
+            border: none; border-radius: 9px; padding: 10px 20px;
+            font-size: 13.5px; font-weight: 600; cursor: pointer;
+            text-decoration: none; transition: background .15s;
+        }
+        .btn-new:hover { background: #1d4ed8; color: #fff; }
+
+        /* ── FILTER BAR ── */
+        .filter-bar {
+            display: flex; align-items: center; gap: 12px;
+            margin-bottom: 20px; flex-wrap: wrap;
+        }
+        .search-box {
+            position: relative; flex: 0 0 220px;
+        }
+        .search-box input {
+            width: 100%; border: 1.5px solid #e2e8f0; border-radius: 9px;
+            padding: 9px 12px 9px 36px; font-size: 13.5px; color: #374151;
+            background: #fff; outline: none; transition: border .15s;
+            font-family: 'DM Sans', sans-serif;
+        }
+        .search-box input:focus { border-color: #3b82f6; }
+        .search-box i {
+            position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+            color: #9ca3af; font-size: 13px;
+        }
+
+        .date-range-btn {
+            display: flex; align-items: center; gap: 8px;
+            border: 1.5px solid #e2e8f0; background: #fff;
+            border-radius: 9px; padding: 9px 14px;
+            font-size: 13.5px; color: #374151; cursor: pointer;
+            transition: all .15s;
+        }
+        .date-range-btn:hover { background: #f1f5f9; }
+        .date-range-btn i { color: #6b7280; }
+
+        .spacer { flex: 1; }
+
+        .btn-filter-action {
+            display: flex; align-items: center; gap: 6px;
+            border: 1.5px solid #e2e8f0; background: #fff;
+            border-radius: 9px; padding: 9px 16px;
+            font-size: 13.5px; color: #374151; cursor: pointer;
+            transition: all .15s;
+        }
+        .btn-filter-action:hover { background: #f1f5f9; }
+
+        .sort-select {
+            display: flex; align-items: center; gap: 8px;
+            border: 1.5px solid #e2e8f0; background: #fff;
+            border-radius: 9px; padding: 9px 14px;
+            font-size: 13.5px; color: #374151;
+        }
+        .sort-select select {
+            border: none; outline: none; background: transparent;
+            font-size: 13.5px; font-family: 'DM Sans', sans-serif;
+            color: #374151; cursor: pointer;
+        }
+
+        /* ── TABLE ── */
+        .table-card {
+            background: #fff;
+            border: 1.5px solid #e9edf3;
+            border-radius: 14px;
+            overflow: hidden;
+        }
+
+        .appt-table { width: 100%; border-collapse: collapse; }
+
+        .appt-table thead tr {
+            background: #f8f9fc;
+            border-bottom: 1.5px solid #e9edf3;
+        }
+        .appt-table thead th {
+            padding: 13px 18px;
+            font-size: 12.5px; font-weight: 600;
+            color: #6b7280; text-transform: uppercase;
+            letter-spacing: .5px; white-space: nowrap;
+        }
+
+        .appt-table tbody tr {
+            border-bottom: 1px solid #f1f5f9;
+            transition: background .12s;
+        }
+        .appt-table tbody tr:last-child { border-bottom: none; }
+        .appt-table tbody tr:hover { background: #fafbff; }
+
+        .appt-table tbody td {
+            padding: 14px 18px;
+            font-size: 13.5px; color: #374151;
+            vertical-align: middle;
+        }
+
+        /* Date & Time cell */
+        .dt-cell { white-space: nowrap; font-weight: 500; color: #111827; }
+
+        /* Person cell */
+        .person-cell { display: flex; align-items: center; gap: 11px; }
+        .person-avatar {
+            width: 40px; height: 40px; border-radius: 50%;
+            object-fit: cover; flex-shrink: 0;
+            background: #e5e7eb;
+        }
+        .person-name { font-weight: 600; font-size: 13.5px; color: #111827; }
+        .person-sub  { font-size: 12px; color: #9ca3af; margin-top: 1px; }
+
+        /* Mode */
+        .mode-cell { color: #6b7280; font-size: 13.5px; }
+
+        /* Status badges */
+        .badge-status {
+            display: inline-flex; align-items: center; justify-content: center;
+            padding: 4px 14px; border-radius: 20px;
+            font-size: 12.5px; font-weight: 600; white-space: nowrap;
+            border: 1.5px solid transparent;
+        }
+        .badge-pending    { background: #fff7ed; color: #d97706; border-color: #fde68a; }
+        .badge-confirmed  { background: #f0fdf4; color: #16a34a; border-color: #bbf7d0; }
+        .badge-completed  { background: #eff6ff; color: #2563eb; border-color: #bfdbfe; }
+        .badge-cancelled  { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+
+        /* Action menu */
+        .action-btn {
+            background: none; border: none; color: #9ca3af;
+            font-size: 18px; cursor: pointer; padding: 4px 8px;
+            border-radius: 6px; line-height: 1; transition: all .15s;
+        }
+        .action-btn:hover { background: #f3f4f6; color: #374151; }
+
+        /* Dropdown */
+        .dropdown-menu-custom {
+            min-width: 160px; border: 1.5px solid #e9edf3;
+            border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.08);
+            padding: 6px 0; background: #fff; font-size: 13px;
+        }
+        .dropdown-menu-custom .dropdown-item {
+            padding: 8px 16px; color: #374151; display: flex;
+            align-items: center; gap: 8px; cursor: pointer;
+            transition: background .12s;
+        }
+        .dropdown-menu-custom .dropdown-item:hover { background: #f8f9fc; }
+        .dropdown-menu-custom .dropdown-item.text-danger { color: #dc2626; }
+        .dropdown-menu-custom .dropdown-item.text-danger:hover { background: #fef2f2; }
+
+        /* ── BOTTOM BAR ── */
+        .bottom-bar {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 18px; border-top: 1px solid #f1f5f9;
+        }
+        .show-control {
+            display: flex; align-items: center; gap: 8px;
+            font-size: 13px; color: #6b7280;
+        }
+        .show-control select {
+            border: 1.5px solid #e2e8f0; border-radius: 7px;
+            padding: 5px 10px; font-size: 13px;
+            font-family: 'DM Sans', sans-serif;
+            color: #374151; background: #fff; cursor: pointer; outline: none;
+        }
+
+        .pagination-wrap { display: flex; gap: 4px; align-items: center; }
+        .page-btn {
+            width: 34px; height: 34px; border-radius: 8px;
+            border: 1.5px solid #e2e8f0; background: #fff;
+            font-size: 13px; font-weight: 500; color: #374151;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            transition: all .15s; font-family: 'DM Sans', sans-serif;
+        }
+        .page-btn:hover { background: #f1f5f9; }
+        .page-btn.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+        .page-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+        /* Empty state */
+        .empty-row td {
+            text-align: center; padding: 60px 20px;
+            color: #9ca3af; font-size: 14px;
+        }
+        .empty-row td i { font-size: 36px; display: block; margin-bottom: 12px; }
+
+        /* Modal detail */
+        .modal-content { border-radius: 14px; border: none; }
+        .modal-header { border-bottom: 1px solid #f1f5f9; padding: 20px 24px 16px; }
+        .modal-footer { border-top: 1px solid #f1f5f9; }
+        .detail-row { display: flex; gap: 8px; margin-bottom: 10px; font-size: 13.5px; }
+        .detail-label { color: #9ca3af; min-width: 110px; }
+        .detail-val { color: #111827; font-weight: 500; }
+    </style>
+</head>
+<body>
+
+
+<!-- ══ SIDEBAR ══ -->
+<aside class="sidebar">
+    <div class="sidebar-logo">
+        <div class="logo-icon"><i class="fas fa-plus"></i></div>
+        <div class="logo-text">Pre<span>clinic</span></div>
+    </div>
+    <div class="sidebar-clinic">
+        <div class="clinic-avatar">TC</div>
+        <div>
+            <div class="clinic-name">Trustcare Clinic</div>
+            <div class="clinic-loc">Las Vegas</div>
+        </div>
+    </div>
+    <nav class="sidebar-nav">
+        <div class="nav-label">MAIN MENU</div>
+        <a href="/doctor-dashboard" class="nav-item"><i class="fas fa-th-large"></i> Tổng quan</a>
+        <a href="/today-appointments" class="nav-item"><i class="fas fa-calendar-check"></i> Lịch khám hôm nay</a>
+        <a href="/follow-up" class="nav-item"><i class="fas fa-history"></i> Lịch tái khám</a>
+        <a href="/appointments" class="nav-item active"><i class="fas fa-bell"></i> Yêu cầu xác nhận</a>
+        <a href="/medical-records" class="nav-item"><i class="fas fa-file-medical"></i> Ghi chú / kết quả khám</a>
+        <a href="/prescriptions" class="nav-item"><i class="fas fa-pills"></i> Quản lý kê thuốc</a>
+        <a href="#" class="nav-item"><i class="fas fa-question-circle"></i> Hỗ trợ</a>
+    </nav>
+    <div class="sidebar-footer">
+        <div class="sidebar-user">
+            <div class="user-avatar">BS</div>
+            <div>
+                <div class="user-name">Bác sĩ</div>
+                <div class="user-role">Doctor</div>
+            </div>
+        </div>
+    </div>
+</aside>
+
+<div class="main-content">
+
+    <div class="page-wrap">
+
+        <!-- ── TOP BAR ── -->
+        <div class="top-bar">
+            <h1 class="page-title">Lịch Khám</h1>
+            <div class="top-actions">
+                <button class="btn-export">
+                    Export <i class="fas fa-chevron-down"></i>
+                </button>
+                <div class="btn-view-toggle">
+                    <button title="List view"><i class="fas fa-list"></i></button>
+                    <button class="active" title="Calendar view"><i class="fas fa-calendar-alt"></i></button>
+                </div>
+                <a href="/book-appointment" class="btn-new">
+                    <i class="fas fa-plus"></i> New Appointment
+                </a>
+            </div>
+        </div>
+
+        <!-- ── FILTER BAR ── -->
+        <div class="filter-bar">
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" id="searchInput" placeholder="Search...">
+            </div>
+            <button class="date-range-btn">
+                <i class="fas fa-calendar"></i>
+                <span id="dateRangeLabel">All Dates</span>
+            </button>
+            <div class="spacer"></div>
+            <button class="btn-filter-action">
+                <i class="fas fa-sliders-h"></i> Filter
+            </button>
+            <div class="sort-select">
+                Sort By :
+                <select id="sortSelect" onchange="renderTable()">
+                    <option value="recent">Recent</option>
+                    <option value="oldest">Oldest</option>
+                    <option value="patient">Patient A-Z</option>
+                    <option value="doctor">Doctor A-Z</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- ── TABLE CARD ── -->
+        <div class="table-card">
+            <table class="appt-table">
+                <thead>
+                <tr>
+                    <th>Ngày &amp; giờ</th>
+                    <th>Bệnh nhân</th>
+                    <th>Bác sĩ</th>
+                    <th>Mode</th>
+                    <th>Trạng thái</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody id="apptTableBody">
+                <!-- Filled by JS -->
+                </tbody>
+            </table>
+
+            <!-- Bottom: show + pagination -->
+            <div class="bottom-bar">
+                <div class="show-control">
+                    Show
+                    <select id="pageSizeSelect" onchange="changePage(1)">
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                    </select>
+                    Results
+                </div>
+                <div class="pagination-wrap" id="pagination"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── DETAIL MODAL ── -->
+    <div class="modal fade" id="detailModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Appointment Detail</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body px-4 py-3" id="detailBody"></div>
+                <div class="modal-footer px-4 pb-3 pt-2 gap-2">
+                    <button class="btn btn-sm btn-success" id="btnConfirm">Confirm</button>
+                    <button class="btn btn-sm btn-primary" id="btnComplete">Complete</button>
+                    <button class="btn btn-sm btn-danger"  id="btnCancel">Cancel</button>
+                    <button class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        /* ── STATE ── */
+        let allData   = [];   // raw from server
+        let filtered  = [];   // after search/sort
+        let currentPage = 1;
+        let currentDetailId = null;
+
+        const pageSize = () => parseInt(document.getElementById('pageSizeSelect').value);
+
+        /* ── FETCH ALL ── */
+        async function loadAppointments() {
+            try {
+                const res  = await fetch('/appointments/all-json');
+                const data = await res.json();
+                allData = data;
+            } catch (e) {
+                // fallback: use Thymeleaf inline if API not available
+                allData = window.__APPTS__ || [];
+            }
+            renderTable();
+        }
+
+        /* ── RENDER ── */
+        function renderTable() {
+            const q    = document.getElementById('searchInput').value.toLowerCase();
+            const sort = document.getElementById('sortSelect').value;
+
+            filtered = allData.filter(a => {
+                const pat = ((a.patientName || '') + ' ' + (a.patientPhone || '')).toLowerCase();
+                const doc = (a.doctorName  || '').toLowerCase();
+                return !q || pat.includes(q) || doc.includes(q) || (a.status||'').toLowerCase().includes(q);
+            });
+
+            // sort
+            filtered.sort((a, b) => {
+                if (sort === 'recent')  return (b.id||0) - (a.id||0);
+                if (sort === 'oldest')  return (a.id||0) - (b.id||0);
+                if (sort === 'patient') return (a.patientName||'').localeCompare(b.patientName||'');
+                if (sort === 'doctor')  return (a.doctorName||'').localeCompare(b.doctorName||'');
+                return 0;
+            });
+
+            renderPagination();
+            renderRows();
+        }
+
+        function renderRows() {
+            const ps   = pageSize();
+            const start = (currentPage - 1) * ps;
+            const slice = filtered.slice(start, start + ps);
+            const body  = document.getElementById('apptTableBody');
+
+            if (!slice.length) {
+                body.innerHTML = `<tr class="empty-row"><td colspan="6">
+                    <i class="fas fa-calendar-times"></i>
+                    Chưa có lịch hẹn nào.
+                </td></tr>`;
+                return;
+            }
+
+            body.innerHTML = slice.map(a => `
+                <tr>
+                    <td class="dt-cell">${formatDT(a.appointmentDate, a.appointmentTime)}</td>
+                    <td>
+                        <div class="person-cell">
+                            <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(a.patientName||'?')}&size=80&background=e0e7ff&color=3730a3&bold=true&rounded=true"
+                                 class="person-avatar" alt="">
+                            <div>
+                                <div class="person-name">${a.patientName || 'N/A'}</div>
+                                <div class="person-sub">${a.patientPhone || ''}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="person-cell">
+                            <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(a.doctorName||'DR')}&size=80&background=d1fae5&color=065f46&bold=true&rounded=true"
+                                 class="person-avatar" alt="">
+                            <div>
+                                <div class="person-name">${a.doctorName || 'N/A'}</div>
+                                <div class="person-sub">${a.department || ''}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="mode-cell">${a.appointmentType || 'In-person'}</td>
+                    <td>${badgeHtml(a.status)}</td>
+                    <td>
+                        <div class="dropdown">
+                            <button class="action-btn" data-bs-toggle="dropdown">&#8942;</button>
+                            <ul class="dropdown-menu dropdown-menu-end dropdown-menu-custom">
+                                <li><a class="dropdown-item" href="#" onclick="openDetail(${a.id});return false;">
+                                    <i class="fas fa-eye text-secondary"></i> View Detail
+                                </a></li>
+                                ${a.status === 'Pending' ? `<li><a class="dropdown-item" href="#" onclick="doAction(${a.id},'confirm');return false;">
+                                    <i class="fas fa-check-circle text-success"></i> Confirm
+                                </a></li>` : ''}
+                                ${a.status === 'Confirmed' ? `<li><a class="dropdown-item" href="#" onclick="doAction(${a.id},'complete');return false;">
+                                    <i class="fas fa-check-double text-primary"></i> Complete
+                                </a></li>` : ''}
+                                ${a.status !== 'Completed' && a.status !== 'Cancelled' ? `<li><a class="dropdown-item text-danger" href="#" onclick="doAction(${a.id},'cancel');return false;">
+                                    <i class="fas fa-times-circle"></i> Cancel
+                                </a></li>` : ''}
+                            </ul>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderPagination() {
+            const ps    = pageSize();
+            const total = Math.ceil(filtered.length / ps) || 1;
+            const pag   = document.getElementById('pagination');
+
+            let html = `<button class="page-btn" ${currentPage===1?'disabled':''} onclick="changePage(${currentPage-1})">
+                <i class="fas fa-chevron-left"></i></button>`;
+
+            for (let i = 1; i <= total; i++) {
+                if (total > 7 && i > 3 && i < total - 1 && Math.abs(i - currentPage) > 1) {
+                    if (i === 4) html += `<span class="page-btn" style="border:none;cursor:default;">…</span>`;
+                    continue;
+                }
+                html += `<button class="page-btn ${i===currentPage?'active':''}" onclick="changePage(${i})">${i}</button>`;
+            }
+
+            html += `<button class="page-btn" ${currentPage===total?'disabled':''} onclick="changePage(${currentPage+1})">
+                <i class="fas fa-chevron-right"></i></button>`;
+
+            pag.innerHTML = html;
+        }
+
+        function changePage(p) {
+            const ps    = pageSize();
+            const total = Math.ceil(filtered.length / ps) || 1;
+            currentPage = Math.max(1, Math.min(p, total));
+            renderRows();
+            renderPagination();
+        }
+
+        /* ── HELPERS ── */
+        function formatDT(date, time) {
+            if (!date) return 'N/A';
+            const d = new Date(date + 'T00:00:00');
+            const dateStr = d.toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'});
+            const timeStr = time ? formatTime12(time) : '';
+            return `${dateStr}${timeStr ? ' - ' + timeStr : ''}`;
+        }
+
+        function formatTime12(t) {
+            const [h, m] = t.split(':').map(Number);
+            const ampm = h >= 12 ? 'PM' : 'AM';
+            return `${((h % 12) || 12).toString().padStart(2,'0')}:${m.toString().padStart(2,'0')} ${ampm}`;
+        }
+
+        function badgeHtml(status) {
+            const map = {
+                'Pending':   ['badge-pending',   'Schedule'],
+                'Confirmed': ['badge-confirmed',  'Confirmed'],
+                'Completed': ['badge-completed',  'Checked Out'],
+                'Cancelled': ['badge-cancelled',  'Cancelled'],
+            };
+            const [cls, label] = map[status] || ['badge-pending', status || 'Unknown'];
+            return `<span class="badge-status ${cls}">${label}</span>`;
+        }
+
+        /* ── ACTIONS ── */
+        async function doAction(id, action) {
+            try {
+                const res = await fetch(`/appointments/${id}/${action}`, { method: 'PATCH' });
+                if (!res.ok) {
+                    const msg = await res.text();
+                    alert(msg || 'Có lỗi xảy ra!');
+                    return;
+                }
+                await loadAppointments();
+                // refresh modal if open
+                const modal = bootstrap.Modal.getInstance(document.getElementById('detailModal'));
+                if (modal && currentDetailId === id) openDetail(id);
+            } catch(e) { alert('Lỗi kết nối!'); }
+        }
+
+        async function openDetail(id) {
+            currentDetailId = id;
+            try {
+                const res  = await fetch(`/appointments/detail/${id}`);
+                const a    = await res.json();
+
+                document.getElementById('detailBody').innerHTML = `
+                    <div class="detail-row"><span class="detail-label">Bệnh nhân</span><span class="detail-val">${a.patientName||'N/A'}</span></div>
+                    <div class="detail-row"><span class="detail-label">Điện thoại</span><span class="detail-val">${a.patientPhone||'N/A'}</span></div>
+                    <div class="detail-row"><span class="detail-label">Email</span><span class="detail-val">${a.patientEmail||'N/A'}</span></div>
+                    <div class="detail-row"><span class="detail-label">Nhóm máu</span><span class="detail-val">${a.patientBlood||'N/A'}</span></div>
+                    <hr style="border-color:#f1f5f9;margin:10px 0">
+                    <div class="detail-row"><span class="detail-label">Bác sĩ</span><span class="detail-val">${a.doctorName||'N/A'}</span></div>
+                    <div class="detail-row"><span class="detail-label">Khoa</span><span class="detail-val">${a.department||'N/A'}</span></div>
+                    <hr style="border-color:#f1f5f9;margin:10px 0">
+                    <div class="detail-row"><span class="detail-label">Ngày</span><span class="detail-val">${a.appointmentDate||'N/A'}</span></div>
+                    <div class="detail-row"><span class="detail-label">Giờ</span><span class="detail-val">${a.appointmentTime||'N/A'}</span></div>
+                    <div class="detail-row"><span class="detail-label">Lý do</span><span class="detail-val">${a.reason||'—'}</span></div>
+                    <div class="detail-row"><span class="detail-label">Ghi chú</span><span class="detail-val">${a.notes||'—'}</span></div>
+                    <div class="detail-row"><span class="detail-label">Trạng thái</span><span class="detail-val">${badgeHtml(a.status)}</span></div>
+                `;
+
+                // show/hide action buttons
+                document.getElementById('btnConfirm').style.display = a.status === 'Pending'    ? '' : 'none';
+                document.getElementById('btnComplete').style.display= a.status === 'Confirmed'  ? '' : 'none';
+                document.getElementById('btnCancel').style.display  = (a.status !== 'Completed' && a.status !== 'Cancelled') ? '' : 'none';
+
+                document.getElementById('btnConfirm').onclick = () => doAction(id, 'confirm');
+                document.getElementById('btnComplete').onclick= () => doAction(id, 'complete');
+                document.getElementById('btnCancel').onclick  = () => doAction(id, 'cancel');
+
+                new bootstrap.Modal(document.getElementById('detailModal')).show();
+            } catch(e) { alert('Không thể tải chi tiết!'); }
+        }
+
+        /* ── SEARCH ── */
+        document.getElementById('searchInput').addEventListener('input', () => { currentPage=1; renderTable(); });
+
+        /* ── INIT ── */
+
+        // Try to load from Thymeleaf inline data if available
+        // The controller needs to expose /appointments/all-json OR we parse from model
+        // We provide a fallback fetch
+        loadAppointments();
+    </script>
+</div><!-- /main-content -->
+</body>
+</html>

@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Dịch vụ – Preclinic</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+    <style>
+        :root {
+            --sidebar-bg: #0d1b2a;
+            --sidebar-w: 220px;
+            --accent: #2563eb;
+            --accent2: #06b6d4;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --muted: #64748b;
+            --font: 'DM Sans', sans-serif;
+            --mono: 'DM Mono', monospace;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: var(--font); background: var(--bg); color: var(--text); display: flex; min-height: 100vh; font-size: 14px; }
+
+        /* ══ SCROLLBAR ══ */
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+
+        /* ══ SIDEBAR ══ */
+        .sidebar {
+            width: var(--sidebar-w); background: var(--sidebar-bg);
+            display: flex; flex-direction: column;
+            position: fixed; top: 0; left: 0; height: 100vh;
+            z-index: 200; overflow-y: auto; transition: width 0.25s;
+        }
+        .sidebar-logo { padding: 18px 16px 14px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+        .logo-mark { width: 32px; height: 32px; border-radius: 9px; background: linear-gradient(135deg, #2563eb, #06b6d4); display: flex; align-items: center; justify-content: center; font-size: 15px; color: #fff; font-weight: 800; flex-shrink: 0; }
+        .logo-text { font-size: 15px; font-weight: 800; color: #fff; letter-spacing: -0.3px; }
+        .logo-text span { color: #06b6d4; }
+        .sidebar-collapse { margin-left: auto; color: #475569; cursor: pointer; font-size: 13px; }
+        .sidebar-clinic { margin: 12px 10px 0; background: rgba(255,255,255,0.05); border-radius: 10px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+        .clinic-icon { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg, #6366f1, #8b5cf6); display: flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; font-weight: 700; flex-shrink: 0; }
+        .clinic-name { font-size: 12px; font-weight: 700; color: #e2e8f0; }
+        .clinic-loc  { font-size: 10.5px; color: #64748b; }
+        .clinic-dots { margin-left: auto; color: #475569; cursor: pointer; }
+        .sidebar-nav { padding: 10px 0; flex: 1; }
+        .nav-section { padding: 12px 16px 4px; font-size: 10px; font-weight: 700; color: #334155; text-transform: uppercase; letter-spacing: 0.07em; }
+        .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 16px; text-decoration: none; color: #94a3b8; font-size: 13px; font-weight: 500; border-left: 3px solid transparent; transition: all 0.15s; }
+        .nav-item i { width: 15px; text-align: center; font-size: 12.5px; flex-shrink: 0; }
+        .nav-item:hover { color: #e2e8f0; background: rgba(255,255,255,0.04); }
+        .nav-item.active { color: #fff; background: rgba(37,99,235,0.18); border-left-color: var(--accent); }
+        .nav-arrow { margin-left: auto; font-size: 10px; opacity: 0.5; }
+        .sidebar-footer { padding: 12px; border-top: 1px solid rgba(255,255,255,0.05); }
+        .sidebar-user { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 8px; cursor: pointer; }
+        .sidebar-user:hover { background: rgba(255,255,255,0.04); }
+        .u-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #10b981, #059669); display: flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; font-weight: 700; flex-shrink: 0; }
+        .u-name { font-size: 12.5px; font-weight: 600; color: #e2e8f0; }
+        .u-role { font-size: 10.5px; color: #64748b; }
+        .u-more { margin-left: auto; color: #475569; font-size: 11px; }
+
+        /* ══ MAIN ══ */
+        .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+        /* TOPBAR */
+        .topbar { background: var(--card); border-bottom: 1px solid var(--border); padding: 0 24px; height: 56px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 100; }
+        .topbar-title { font-size: 17px; font-weight: 800; color: var(--text); }
+        .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+        /* ══ CONTENT ══ */
+        .content { padding: 20px 24px; flex: 1; }
+
+        /* ══ PAGE HEADER ══ */
+        .page-header {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        .page-header-left { display: flex; align-items: center; gap: 12px; }
+        .page-title { font-size: 18px; font-weight: 800; }
+        .total-badge {
+            background: #eff6ff; color: var(--accent);
+            border: 1.5px solid #bfdbfe;
+            border-radius: 20px; padding: 3px 14px;
+            font-size: 13px; font-weight: 600;
+        }
+        .header-actions { display: flex; align-items: center; gap: 10px; }
+        .btn-export {
+            display: inline-flex; align-items: center; gap: 7px;
+            background: var(--card); border: 1.5px solid var(--border);
+            border-radius: 9px; padding: 8px 16px;
+            font-size: 13px; font-weight: 600; color: var(--text);
+            cursor: pointer; font-family: var(--font); position: relative;
+            transition: background 0.15s;
+        }
+        .btn-export:hover { background: #f8fafc; }
+        .export-arrow { font-size: 10px; color: var(--muted); }
+        .export-menu {
+            display: none; position: absolute; top: calc(100% + 6px); right: 0;
+            background: var(--card); border: 1.5px solid var(--border);
+            border-radius: 10px; min-width: 150px; z-index: 50;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1); overflow: hidden;
+        }
+        .export-menu.open { display: block; }
+        .export-menu a { display: flex; align-items: center; gap: 9px; padding: 10px 14px; font-size: 13px; color: var(--text); text-decoration: none; }
+        .export-menu a:hover { background: #f8fafc; }
+        .export-menu a i { width: 14px; color: var(--muted); }
+        .btn-add {
+            display: inline-flex; align-items: center; gap: 7px;
+            background: var(--accent); color: #fff; border: none;
+            border-radius: 9px; padding: 9px 18px;
+            font-size: 13px; font-weight: 700; cursor: pointer;
+            font-family: var(--font); transition: background 0.15s;
+        }
+        .btn-add:hover { background: #1d4ed8; }
+
+        /* ══ FILTER BAR ══ */
+        .filter-bar {
+            background: var(--card); border: 1.5px solid var(--border);
+            border-radius: 12px; padding: 12px 16px;
+            margin-bottom: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+        }
+        .search-wrap { position: relative; flex: 1; min-width: 200px; }
+        .search-wrap i { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 12px; }
+        .search-wrap input { width: 100%; border: 1.5px solid var(--border); border-radius: 8px; padding: 8px 12px 8px 32px; font-size: 13px; font-family: var(--font); background: var(--bg); outline: none; transition: border-color 0.15s; color: var(--text); }
+        .search-wrap input:focus { border-color: var(--accent); background: #fff; }
+        .btn-filter { display: inline-flex; align-items: center; gap: 7px; border: 1.5px solid var(--border); border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600; color: var(--text); background: var(--card); cursor: pointer; font-family: var(--font); }
+        .btn-filter:hover { background: #f8fafc; }
+        .sort-wrap { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); border: 1.5px solid var(--border); border-radius: 8px; padding: 8px 12px; background: var(--card); }
+        .sort-wrap select { border: none; background: none; font-size: 13px; font-family: var(--font); color: var(--text); outline: none; cursor: pointer; font-weight: 600; }
+
+        /* ══ TABLE CARD ══ */
+        .table-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; overflow: hidden; }
+
+        table { width: 100%; border-collapse: collapse; }
+        thead th {
+            padding: 13px 20px; font-size: 12px; font-weight: 700;
+            color: var(--muted); text-align: left;
+            background: var(--card); border-bottom: 1.5px solid var(--border);
+            white-space: nowrap;
+        }
+        tbody tr { border-bottom: 1px solid #f1f5f9; transition: background 0.1s; }
+        tbody tr:last-child { border-bottom: none; }
+        tbody tr:hover { background: #fafbff; }
+        td { padding: 14px 20px; font-size: 13px; vertical-align: middle; }
+
+        .service-name { font-weight: 700; color: var(--text); font-size: 13.5px; }
+        .service-dept { font-size: 12px; color: var(--muted); margin-top: 2px; }
+        .price-cell { font-weight: 700; font-size: 14px; font-family: var(--mono); color: var(--text); }
+
+        /* Status badge */
+        .status-badge {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 5px 14px; border-radius: 8px;
+            font-size: 12px; font-weight: 700; border: 1.5px solid transparent;
+        }
+        .s-active   { background: #f0fdf4; color: #15803d; border-color: #bbf7d0; }
+        .s-inactive { background: #fff1f2; color: #be123c; border-color: #fecdd3; }
+
+        /* 3-dot menu */
+        .action-wrap { position: relative; }
+        .btn-dots { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 18px; padding: 4px 8px; border-radius: 6px; line-height: 1; }
+        .btn-dots:hover { background: #f1f5f9; color: var(--text); }
+        .dd-menu {
+            display: none; position: absolute; right: 0; top: calc(100% + 4px);
+            background: var(--card); border: 1.5px solid var(--border);
+            border-radius: 12px; min-width: 175px; z-index: 999;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.12); overflow: hidden;
+        }
+        .dd-menu.open { display: block; }
+        .dd-item { display: flex; align-items: center; gap: 9px; padding: 11px 16px; font-size: 13px; color: var(--text); cursor: pointer; border: none; background: none; width: 100%; font-family: var(--font); text-align: left; transition: background 0.1s; }
+        .dd-item:hover { background: #f8fafc; }
+        .dd-item i { width: 14px; font-size: 13px; }
+        .dd-item.danger { color: var(--danger); }
+        .dd-item.danger:hover { background: #fff1f2; }
+        .dd-divider { border: none; border-top: 1px solid #f1f5f9; margin: 4px 0; }
+
+        /* ══ PAGINATION ══ */
+        .table-footer {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 20px; border-top: 1px solid var(--border);
+        }
+        .show-wrap { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+        .show-wrap select { border: 1.5px solid var(--border); border-radius: 7px; padding: 5px 10px; font-size: 13px; font-family: var(--font); outline: none; }
+        .pagination { display: flex; align-items: center; gap: 5px; }
+        .page-btn { width: 34px; height: 34px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--card); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--text); transition: all 0.15s; font-family: var(--font); }
+        .page-btn:hover:not(.disabled) { border-color: var(--accent); color: var(--accent); }
+        .page-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+        .page-btn.disabled { opacity: 0.4; cursor: not-allowed; }
+
+        /* ══ MODAL ══ */
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.45); backdrop-filter: blur(3px); z-index: 1000; align-items: center; justify-content: center; }
+        .modal-overlay.open { display: flex; }
+        .modal-box { background: var(--card); border-radius: 16px; width: 520px; max-width: 95vw; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.18); animation: modalIn 0.22s ease; }
+        @keyframes modalIn { from { opacity:0; transform: scale(0.96) translateY(12px); } to { opacity:1; transform: none; } }
+
+        .modal-header { padding: 18px 22px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+        .modal-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+        .mi-blue { background: #dbeafe; color: #2563eb; }
+        .mi-red  { background: #fee2e2; color: #dc2626; }
+        .modal-title { font-size: 15px; font-weight: 800; flex: 1; }
+        .modal-close { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 18px; padding: 4px; border-radius: 6px; }
+        .modal-close:hover { background: var(--bg); }
+        .modal-body { padding: 20px 22px; }
+        .modal-footer { padding: 14px 22px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end; }
+
+        .mfield { margin-bottom: 16px; }
+        .mfield:last-child { margin-bottom: 0; }
+        .mfield label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 7px; }
+        .mfield input, .mfield select, .mfield textarea { width: 100%; border: 1.5px solid var(--border); border-radius: 9px; padding: 10px 12px; font-size: 13px; font-family: var(--font); color: var(--text); background: var(--bg); outline: none; transition: border-color 0.15s; }
+        .mfield input:focus, .mfield select:focus, .mfield textarea:focus { border-color: var(--accent); background: #fff; }
+        .mfield textarea { resize: vertical; min-height: 80px; }
+        .mrow2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+        .btn-modal { padding: 9px 20px; border-radius: 9px; font-size: 13px; font-weight: 700; cursor: pointer; border: none; font-family: var(--font); transition: all 0.14s; }
+        .bm-cancel { background: var(--bg); color: var(--muted); border: 1.5px solid var(--border); }
+        .bm-cancel:hover { background: #f1f5f9; }
+        .bm-save   { background: var(--accent); color: #fff; }
+        .bm-save:hover { background: #1d4ed8; }
+        .bm-save:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        /* Delete confirm */
+        .confirm-box { background: var(--card); border-radius: 14px; width: 380px; max-width: 95vw; padding: 28px 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.18); text-align: center; animation: modalIn 0.22s ease; }
+        .confirm-icon { width: 52px; height: 52px; border-radius: 50%; background: #fee2e2; color: var(--danger); display: flex; align-items: center; justify-content: center; font-size: 22px; margin: 0 auto 14px; }
+        .confirm-title { font-size: 16px; font-weight: 800; margin-bottom: 6px; }
+        .confirm-sub   { font-size: 13px; color: var(--muted); margin-bottom: 20px; line-height: 1.5; }
+        .confirm-name  { font-weight: 700; color: var(--danger); }
+        .confirm-btns  { display: flex; gap: 8px; justify-content: center; }
+        .bm-delete { background: var(--danger); color: #fff; }
+        .bm-delete:hover { background: #b91c1c; }
+        .bm-delete:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        /* Toast */
+        #toastWrap { position: fixed; bottom: 24px; right: 24px; display: flex; flex-direction: column; gap: 8px; z-index: 9999; }
+        .toast { padding: 11px 18px; border-radius: 10px; font-size: 13px; font-weight: 600; box-shadow: 0 4px 20px rgba(0,0,0,0.12); animation: slideUp 0.3s ease; }
+        .toast.success { background: #f0fdf4; color: #15803d; border: 1.5px solid #bbf7d0; }
+        .toast.error   { background: #fff1f2; color: #be123c; border: 1.5px solid #fecdd3; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Empty */
+        .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+        .empty-state i { font-size: 40px; margin-bottom: 14px; display: block; color: #cbd5e1; }
+    </style>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══ -->
+<aside class="sidebar">
+    <div class="sidebar-logo">
+        <div class="logo-mark">+</div>
+        <div class="logo-text">Pre<span>clinic</span></div>
+        <i class="fas fa-angles-left sidebar-collapse"></i>
+    </div>
+    <div class="sidebar-clinic">
+        <div class="clinic-icon">S</div>
+        <div>
+            <div class="clinic-name">Trustcare Clinic</div>
+            <div class="clinic-loc">Las Vegas</div>
+        </div>
+        <i class="fas fa-ellipsis-vertical clinic-dots"></i>
+    </div>
+    <nav class="sidebar-nav">
+        <div class="nav-section">Main Menu</div>
+        <a href="/admin-dashboard" class="nav-item">
+            <i class="fas fa-th-large"></i> Tổng quan <i class="fas fa-chevron-right nav-arrow"></i>
+        </a>
+        <a href="/doctors" class="nav-item">
+            <i class="fas fa-user-md"></i> Bác sĩ <i class="fas fa-chevron-right nav-arrow"></i>
+        </a>
+        <a href="/dashboard?from=admin" class="nav-item">
+            <i class="fas fa-users"></i> Bệnh nhân <i class="fas fa-chevron-right nav-arrow"></i>
+        </a>
+        <a href="/admin-appointments" class="nav-item">
+            <i class="fas fa-calendar-alt"></i> Quản lý Lịch khám <i class="fas fa-chevron-right nav-arrow"></i>
+        </a>
+        <a href="/admin-services" class="nav-item active">
+            <i class="fas fa-concierge-bell"></i> Dịch vụ <i class="fas fa-chevron-right nav-arrow"></i>
+        </a>
+        <a href="/admin-users" class="nav-item">
+            <i class="fas fa-user-circle"></i> Tài khoản <i class="fas fa-chevron-right nav-arrow"></i>
+        </a>
+        <a href="/patient-report" class="nav-item">
+            <i class="fas fa-file-medical"></i> Báo cáo bệnh nhân <i class="fas fa-chevron-right nav-arrow"></i>
+        </a>
+        <a href="#" class="nav-item">
+            <i class="fas fa-cash-register"></i> Quản lý kế toán <i class="fas fa-chevron-right nav-arrow"></i>
+        </a>
+        <a href="#" class="nav-item">
+            <i class="fas fa-question-circle"></i> Hỗ trợ
+        </a>
+    </nav>
+    <div class="sidebar-footer">
+        <div class="sidebar-user">
+            <div class="u-avatar">AD</div>
+            <div>
+                <div class="u-name">Admin</div>
+                <div class="u-role">Administrator</div>
+            </div>
+            <i class="fas fa-ellipsis-vertical u-more"></i>
+        </div>
+    </div>
+</aside>
+
+<!-- ══ MAIN ══ -->
+<div class="main">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+        <div class="topbar-title">Dịch vụ</div>
+        <div class="topbar-right">
+            <button class="btn-add" onclick="openAddModal()">
+                <i class="fas fa-plus"></i> Thêm dịch vụ
+            </button>
+        </div>
+    </div>
+
+    <div class="content">
+
+        <!-- PAGE HEADER -->
+        <div class="page-header">
+            <div class="page-header-left">
+                <div class="page-title">Dịch vụ</div>
+                <span class="total-badge" id="totalBadge">Total Services : 0</span>
+            </div>
+            <div class="header-actions">
+                <div style="position:relative;">
+                    <button class="btn-export" onclick="toggleExportMenu()">
+                        <i class="fas fa-download"></i> Export
+                        <i class="fas fa-chevron-down export-arrow"></i>
+                    </button>
+                    <div class="export-menu" id="exportMenu">
+                        <a href="#" onclick="exportCSV(); return false;">
+                            <i class="fas fa-file-csv"></i> Export CSV
+                        </a>
+                        <a href="#" onclick="window.print(); return false;">
+                            <i class="fas fa-print"></i> In danh sách
+                        </a>
+                    </div>
+                </div>
+                <button class="btn-add" onclick="openAddModal()">
+                    <i class="fas fa-plus"></i> Thêm dịch vụ
+                </button>
+            </div>
+        </div>
+
+        <!-- FILTER BAR -->
+        <div class="filter-bar">
+            <div class="search-wrap">
+                <i class="fas fa-search"></i>
+                <input type="text" id="searchInput" placeholder="Search" oninput="applyFilter()"/>
+            </div>
+            <button class="btn-filter" onclick="toggleStatusFilter()">
+                <i class="fas fa-filter"></i> Filter
+                <span id="filterIndicator" style="display:none;width:7px;height:7px;background:var(--accent);border-radius:50%;margin-left:2px;"></span>
+            </button>
+            <div class="sort-wrap">
+                <span>Sort By :</span>
+                <select id="sortBy" onchange="applyFilter()">
+                    <option value="recent">Recent</option>
+                    <option value="name">Tên A-Z</option>
+                    <option value="price-asc">Giá tăng dần</option>
+                    <option value="price-desc">Giá giảm dần</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Filter status pills (ẩn mặc định) -->
+        <div id="statusFilterRow" style="display:none;margin-bottom:14px;display:none;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:12px;color:var(--muted);align-self:center;">Trạng thái:</span>
+            <button class="page-btn active" id="fAll"      onclick="setStatusFilter('all')"     style="width:auto;padding:0 14px;font-size:12px;">Tất cả</button>
+            <button class="page-btn"        id="fActive"   onclick="setStatusFilter('active')"  style="width:auto;padding:0 14px;font-size:12px;">Hoạt động</button>
+            <button class="page-btn"        id="fInactive" onclick="setStatusFilter('inactive')" style="width:auto;padding:0 14px;font-size:12px;">Không hoạt động</button>
+        </div>
+
+        <!-- TABLE -->
+        <div class="table-card">
+            <table>
+                <thead>
+                <tr>
+                    <th>Tên dịch vụ</th>
+                    <th>Khoa/Phòng</th>
+                    <th>Giá</th>
+                    <th>Trạng thái</th>
+                    <th style="width:48px;"></th>
+                </tr>
+                </thead>
+                <tbody id="serviceTableBody">
+                <tr>
+                    <td colspan="5" style="text-align:center;padding:40px;color:var(--muted);">
+                        <i class="fas fa-spinner fa-spin" style="font-size:20px;"></i>
+                        <p style="margin-top:10px;">Đang tải...</p>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+            <div class="table-footer">
+                <div class="show-wrap">
+                    Show
+                    <select id="pageSize" onchange="applyFilter()">
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                    </select>
+                    Results
+                </div>
+                <div class="pagination" id="pagination"></div>
+            </div>
+        </div>
+
+    </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ══ MODAL THÊM / SỬA ══ -->
+<div class="modal-overlay" id="serviceModal" onclick="if(event.target===this)closeServiceModal()">
+    <div class="modal-box">
+        <div class="modal-header">
+            <div class="modal-icon mi-blue"><i class="fas fa-concierge-bell"></i></div>
+            <div class="modal-title" id="modalTitle">Thêm dịch vụ mới</div>
+            <button class="modal-close" onclick="closeServiceModal()"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="editServiceId"/>
+
+            <div class="mfield">
+                <label>Tên dịch vụ <span style="color:var(--danger)">*</span></label>
+                <input type="text" id="mName" placeholder="VD: Khám tổng quát"/>
+            </div>
+
+            <div class="mrow2">
+                <div class="mfield">
+                    <label>Khoa / Phòng <span style="color:var(--danger)">*</span></label>
+                    <input type="text" id="mDepartment" placeholder="VD: Nội tổng quát"/>
+                </div>
+                <div class="mfield">
+                    <label>Giá (USD) <span style="color:var(--danger)">*</span></label>
+                    <input type="number" id="mPrice" placeholder="200" min="0" step="0.01"/>
+                </div>
+            </div>
+
+            <div class="mfield">
+                <label>Mô tả</label>
+                <textarea id="mDescription" placeholder="Mô tả ngắn về dịch vụ..."></textarea>
+            </div>
+
+            <div class="mfield">
+                <label>Trạng thái</label>
+                <select id="mStatus">
+                    <option value="active">Hoạt động</option>
+                    <option value="inactive">Không hoạt động</option>
+                </select>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-modal bm-cancel" onclick="closeServiceModal()">Huỷ</button>
+            <button class="btn-modal bm-save" id="btnSaveService" onclick="saveService()">
+                <i class="fas fa-save"></i> Lưu dịch vụ
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ══ MODAL XEM CHI TIẾT ══ -->
+<div class="modal-overlay" id="viewModal" onclick="if(event.target===this)closeViewModal()">
+    <div class="modal-box">
+        <div class="modal-header">
+            <div class="modal-icon mi-blue"><i class="fas fa-eye"></i></div>
+            <div class="modal-title">Chi tiết dịch vụ</div>
+            <button class="modal-close" onclick="closeViewModal()"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body" id="viewModalBody"></div>
+        <div class="modal-footer">
+            <button class="btn-modal bm-cancel" onclick="closeViewModal()">Đóng</button>
+        </div>
+    </div>
+</div>
+
+<!-- ══ MODAL XOÁ ══ -->
+<div class="modal-overlay" id="deleteModal" onclick="if(event.target===this)closeDeleteModal()">
+    <div class="confirm-box">
+        <div class="confirm-icon"><i class="fas fa-trash-alt"></i></div>
+        <div class="confirm-title">Xoá dịch vụ?</div>
+        <div class="confirm-sub">
+            Bạn có chắc muốn xoá dịch vụ<br>
+            <span class="confirm-name" id="deleteServiceName"></span>?<br>
+            <span style="font-size:12px;color:var(--danger);">⚠ Hành động này không thể hoàn tác.</span>
+        </div>
+        <div class="confirm-btns">
+            <button class="btn-modal bm-cancel" onclick="closeDeleteModal()">Không, giữ lại</button>
+            <button class="btn-modal bm-delete" id="btnConfirmDelete" onclick="confirmDelete()">
+                <i class="fas fa-trash-alt"></i> Xoá
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="toastWrap"></div>
+
+<script>
+    // ══════════════════════════════════════════════
+    //  STATE — lưu dữ liệu trong localStorage
+    // ══════════════════════════════════════════════
+    const STORAGE_KEY = 'preclinic_services';
+
+    // Dữ liệu mẫu mặc định
+    const DEFAULT_SERVICES = [
+        { id: 1,  name: 'Khám tổng quát',       department: 'Nội tổng quát',       price: 200, status: 'active',   description: 'Khám và kiểm tra sức khoẻ tổng thể' },
+        { id: 2,  name: 'Vệ sinh răng',          department: 'Nha khoa',            price: 180, status: 'active',   description: 'Lấy cao răng và vệ sinh răng miệng' },
+        { id: 3,  name: 'Khám mắt',              department: 'Nhãn khoa',           price: 150, status: 'active',   description: 'Kiểm tra thị lực và sức khoẻ mắt' },
+        { id: 4,  name: 'X-Ray',                 department: 'Chẩn đoán hình ảnh', price: 80,  status: 'inactive', description: 'Chụp X-quang các bộ phận cơ thể' },
+        { id: 5,  name: 'Liệu pháp vật lý',      department: 'Vật lý trị liệu',    price: 130, status: 'active',   description: 'Phục hồi chức năng vận động' },
+        { id: 6,  name: 'Tầm soát tim mạch',     department: 'Tim mạch',           price: 300, status: 'active',   description: 'Kiểm tra và tầm soát bệnh tim mạch' },
+        { id: 7,  name: 'Xét nghiệm dị ứng da',  department: 'Da liễu',            price: 220, status: 'active',   description: 'Xét nghiệm và chẩn đoán dị ứng da' },
+        { id: 8,  name: 'Xét nghiệm máu',        department: 'Xét nghiệm',         price: 150, status: 'active',   description: 'Xét nghiệm công thức máu toàn phần' },
+        { id: 9,  name: 'Khám tai mũi họng',     department: 'Tai Mũi Họng',       price: 230, status: 'inactive', description: 'Khám và điều trị bệnh tai mũi họng' },
+        { id: 10, name: 'Tư vấn dinh dưỡng',     department: 'Dinh dưỡng',         price: 250, status: 'active',   description: 'Tư vấn chế độ ăn uống và dinh dưỡng' },
+        { id: 11, name: 'Siêu âm ổ bụng',        department: 'Chẩn đoán hình ảnh', price: 180, status: 'active',   description: 'Siêu âm kiểm tra các cơ quan ổ bụng' },
+        { id: 12, name: 'Khám sản phụ khoa',      department: 'Sản phụ khoa',       price: 200, status: 'active',   description: 'Khám và chăm sóc sức khoẻ phụ nữ' },
+    ];
+
+    function loadServices() {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+            try { return JSON.parse(raw); } catch {}
+        }
+        // Lần đầu: lưu mẫu vào localStorage
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_SERVICES));
+        return DEFAULT_SERVICES;
+    }
+
+    function saveServices(data) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function nextId(data) {
+        return data.length > 0 ? Math.max(...data.map(s => s.id)) + 1 : 1;
+    }
+
+    // ══════════════════════════════════════════════
+    //  RENDER
+    // ══════════════════════════════════════════════
+    let allServices = [];
+    let filtered    = [];
+    let currentPage = 1;
+    let statusFilter = 'all';
+    let openMenuId   = null;
+    let deleteTargetId = null;
+
+    function init() {
+        allServices = loadServices();
+        applyFilter();
+    }
+
+    function applyFilter() {
+        closeAllMenus();
+        const q      = (document.getElementById('searchInput').value || '').toLowerCase();
+        const sortBy = document.getElementById('sortBy').value;
+
+        filtered = allServices.filter(s => {
+            const matchQ      = !q || s.name.toLowerCase().includes(q) || s.department.toLowerCase().includes(q);
+            const matchStatus = statusFilter === 'all' || s.status === statusFilter;
+            return matchQ && matchStatus;
+        });
+
+        filtered.sort((a, b) => {
+            if (sortBy === 'name')       return a.name.localeCompare(b.name);
+            if (sortBy === 'price-asc')  return a.price - b.price;
+            if (sortBy === 'price-desc') return b.price - a.price;
+            return b.id - a.id; // recent
+        });
+
+        document.getElementById('totalBadge').textContent = `Total Services : ${allServices.length}`;
+        currentPage = 1;
+        renderTable();
+        renderPagination();
+    }
+
+    function renderTable() {
+        const size  = parseInt(document.getElementById('pageSize').value);
+        const start = (currentPage - 1) * size;
+        const page  = filtered.slice(start, start + size);
+        const tbody = document.getElementById('serviceTableBody');
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" class="empty-state">
+                <i class="fas fa-concierge-bell"></i>
+                <p style="font-size:14px;font-weight:600;">Không có dịch vụ nào</p>
+            </td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = page.map(s => `
+            <tr>
+                <td>
+                    <div class="service-name">${esc(s.name)}</div>
+                    ${s.description ? `<div class="service-dept">${esc(s.description).substring(0,50)}${s.description.length>50?'...':''}</div>` : ''}
+                </td>
+                <td style="color:var(--muted);font-size:13px;">${esc(s.department)}</td>
+                <td class="price-cell">$${Number(s.price).toLocaleString()}</td>
+                <td>
+                    <span class="status-badge ${s.status === 'active' ? 's-active' : 's-inactive'}">
+                        ${s.status === 'active' ? 'Hoạt động' : 'Không hoạt động'}
+                    </span>
+                </td>
+                <td>
+                    <div class="action-wrap">
+                        <button class="btn-dots" onclick="toggleMenu(${s.id}, event)">&#8942;</button>
+                        <div class="dd-menu" id="menu-${s.id}">
+                            <button class="dd-item" onclick="openViewModal(${s.id}); closeAllMenus();">
+                                <i class="fas fa-eye" style="color:#6366f1;"></i> Xem chi tiết
+                            </button>
+                            <button class="dd-item" onclick="openEditModal(${s.id}); closeAllMenus();">
+                                <i class="fas fa-pen" style="color:#2563eb;"></i> Chỉnh sửa
+                            </button>
+                            <button class="dd-item" onclick="toggleStatus(${s.id}); closeAllMenus();">
+                                <i class="fas fa-toggle-on" style="color:#10b981;"></i>
+                                ${s.status === 'active' ? 'Tắt hoạt động' : 'Bật hoạt động'}
+                            </button>
+                            <div class="dd-divider"></div>
+                            <button class="dd-item danger" onclick="openDeleteModal(${s.id}, '${esc(s.name)}'); closeAllMenus();">
+                                <i class="fas fa-trash-alt"></i> Xoá dịch vụ
+                            </button>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function renderPagination() {
+        const size  = parseInt(document.getElementById('pageSize').value);
+        const total = Math.ceil(filtered.length / size);
+        const pg    = document.getElementById('pagination');
+        if (total <= 1) { pg.innerHTML = ''; return; }
+
+        let html = `<button class="page-btn ${currentPage===1?'disabled':''}" onclick="goPage(${currentPage-1})">&laquo;</button>`;
+        for (let i = 1; i <= total; i++) {
+            if (i===1 || i===total || Math.abs(i-currentPage)<=1) {
+                html += `<button class="page-btn ${i===currentPage?'active':''}" onclick="goPage(${i})">${i}</button>`;
+            } else if (Math.abs(i-currentPage)===2) {
+                html += `<button class="page-btn disabled" style="border:none;background:none;width:20px;">…</button>`;
+            }
+        }
+        html += `<button class="page-btn ${currentPage===total?'disabled':''}" onclick="goPage(${currentPage+1})">&raquo;</button>`;
+        pg.innerHTML = html;
+    }
+
+    function goPage(p) {
+        const size  = parseInt(document.getElementById('pageSize').value);
+        const total = Math.ceil(filtered.length / size);
+        if (p < 1 || p > total) return;
+        currentPage = p;
+        renderTable();
+        renderPagination();
+    }
+
+    // ══════════════════════════════════════════════
+    //  DROPDOWN MENU
+    // ══════════════════════════════════════════════
+    function toggleMenu(id, e) {
+        e.stopPropagation();
+        const menu = document.getElementById('menu-' + id);
+        if (!menu) return;
+        if (openMenuId && openMenuId !== id) {
+            document.getElementById('menu-' + openMenuId)?.classList.remove('open');
+        }
+        menu.classList.toggle('open');
+        openMenuId = menu.classList.contains('open') ? id : null;
+    }
+    function closeAllMenus() {
+        document.querySelectorAll('.dd-menu.open').forEach(m => m.classList.remove('open'));
+        openMenuId = null;
+    }
+    document.addEventListener('click', closeAllMenus);
+
+    // ══════════════════════════════════════════════
+    //  FILTER STATUS
+    // ══════════════════════════════════════════════
+    let filterRowVisible = false;
+    function toggleStatusFilter() {
+        filterRowVisible = !filterRowVisible;
+        const row = document.getElementById('statusFilterRow');
+        row.style.display = filterRowVisible ? 'flex' : 'none';
+    }
+    function setStatusFilter(val) {
+        statusFilter = val;
+        ['all','active','inactive'].forEach(v => {
+            const btn = document.getElementById('f' + v.charAt(0).toUpperCase() + v.slice(1));
+            if (btn) btn.classList.toggle('active', v === val);
+        });
+        document.getElementById('filterIndicator').style.display = val !== 'all' ? 'inline-block' : 'none';
+        applyFilter();
+    }
+
+    // ══════════════════════════════════════════════
+    //  MODAL: XEM
+    // ══════════════════════════════════════════════
+    function openViewModal(id) {
+        const s = allServices.find(x => x.id === id);
+        if (!s) return;
+        document.getElementById('viewModalBody').innerHTML = `
+            <div style="display:grid;gap:14px;">
+                <div style="background:var(--bg);border-radius:10px;padding:14px;">
+                    <div style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;">Tên dịch vụ</div>
+                    <div style="font-size:16px;font-weight:800;">${esc(s.name)}</div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                    <div style="background:var(--bg);border-radius:10px;padding:14px;">
+                        <div style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;">Khoa/Phòng</div>
+                        <div style="font-size:14px;font-weight:700;">${esc(s.department)}</div>
+                    </div>
+                    <div style="background:var(--bg);border-radius:10px;padding:14px;">
+                        <div style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;">Giá</div>
+                        <div style="font-size:14px;font-weight:800;font-family:var(--mono);">$${Number(s.price).toLocaleString()}</div>
+                    </div>
+                </div>
+                <div style="background:var(--bg);border-radius:10px;padding:14px;">
+                    <div style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;">Trạng thái</div>
+                    <span class="status-badge ${s.status==='active'?'s-active':'s-inactive'}">${s.status==='active'?'Hoạt động':'Không hoạt động'}</span>
+                </div>
+                ${s.description ? `
+                <div style="background:var(--bg);border-radius:10px;padding:14px;">
+                    <div style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;">Mô tả</div>
+                    <div style="font-size:13px;line-height:1.6;color:var(--text);">${esc(s.description)}</div>
+                </div>` : ''}
+            </div>
+        `;
+        document.getElementById('viewModal').classList.add('open');
+    }
+    function closeViewModal() { document.getElementById('viewModal').classList.remove('open'); }
+
+    // ══════════════════════════════════════════════
+    //  MODAL: THÊM
+    // ══════════════════════════════════════════════
+    function openAddModal() {
+        document.getElementById('editServiceId').value = '';
+        document.getElementById('modalTitle').textContent = 'Thêm dịch vụ mới';
+        document.getElementById('mName').value        = '';
+        document.getElementById('mDepartment').value  = '';
+        document.getElementById('mPrice').value       = '';
+        document.getElementById('mDescription').value = '';
+        document.getElementById('mStatus').value      = 'active';
+        document.getElementById('serviceModal').classList.add('open');
+        setTimeout(() => document.getElementById('mName').focus(), 100);
+    }
+
+    // ══════════════════════════════════════════════
+    //  MODAL: SỬA
+    // ══════════════════════════════════════════════
+    function openEditModal(id) {
+        const s = allServices.find(x => x.id === id);
+        if (!s) return;
+        document.getElementById('editServiceId').value  = s.id;
+        document.getElementById('modalTitle').textContent = 'Chỉnh sửa dịch vụ';
+        document.getElementById('mName').value          = s.name;
+        document.getElementById('mDepartment').value    = s.department;
+        document.getElementById('mPrice').value         = s.price;
+        document.getElementById('mDescription').value  = s.description || '';
+        document.getElementById('mStatus').value        = s.status;
+        document.getElementById('serviceModal').classList.add('open');
+        setTimeout(() => document.getElementById('mName').focus(), 100);
+    }
+
+    function closeServiceModal() {
+        document.getElementById('serviceModal').classList.remove('open');
+    }
+
+    // ══════════════════════════════════════════════
+    //  SAVE
+    // ══════════════════════════════════════════════
+    function saveService() {
+        const name       = document.getElementById('mName').value.trim();
+        const department = document.getElementById('mDepartment').value.trim();
+        const price      = parseFloat(document.getElementById('mPrice').value);
+        const desc       = document.getElementById('mDescription').value.trim();
+        const status     = document.getElementById('mStatus').value;
+        const editId     = document.getElementById('editServiceId').value;
+
+        if (!name)        { toast('⚠ Vui lòng nhập tên dịch vụ', 'error'); return; }
+        if (!department)  { toast('⚠ Vui lòng nhập Khoa/Phòng', 'error'); return; }
+        if (!price || price < 0) { toast('⚠ Vui lòng nhập giá hợp lệ', 'error'); return; }
+
+        const btn = document.getElementById('btnSaveService');
+        btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang lưu...';
+
+        setTimeout(() => {
+            if (editId) {
+                // SỬA
+                const idx = allServices.findIndex(s => s.id === parseInt(editId));
+                if (idx !== -1) {
+                    allServices[idx] = { ...allServices[idx], name, department, price, description: desc, status };
+                }
+                toast('✅ Cập nhật dịch vụ thành công!');
+            } else {
+                // THÊM
+                allServices.push({ id: nextId(allServices), name, department, price, description: desc, status });
+                toast('✅ Thêm dịch vụ thành công!');
+            }
+            saveServices(allServices);
+            closeServiceModal();
+            applyFilter();
+            btn.disabled = false; btn.innerHTML = '<i class="fas fa-save"></i> Lưu dịch vụ';
+        }, 400);
+    }
+
+    // ══════════════════════════════════════════════
+    //  TOGGLE STATUS
+    // ══════════════════════════════════════════════
+    function toggleStatus(id) {
+        const s = allServices.find(x => x.id === id);
+        if (!s) return;
+        s.status = s.status === 'active' ? 'inactive' : 'active';
+        saveServices(allServices);
+        applyFilter();
+        toast(s.status === 'active' ? '✅ Đã bật hoạt động!' : '⚠ Đã tắt hoạt động!');
+    }
+
+    // ══════════════════════════════════════════════
+    //  DELETE
+    // ══════════════════════════════════════════════
+    function openDeleteModal(id, name) {
+        deleteTargetId = id;
+        document.getElementById('deleteServiceName').textContent = name;
+        document.getElementById('deleteModal').classList.add('open');
+    }
+    function closeDeleteModal() {
+        document.getElementById('deleteModal').classList.remove('open');
+        deleteTargetId = null;
+    }
+    function confirmDelete() {
+        if (!deleteTargetId) return;
+        const btn = document.getElementById('btnConfirmDelete');
+        btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang xoá...';
+        setTimeout(() => {
+            allServices = allServices.filter(s => s.id !== deleteTargetId);
+            saveServices(allServices);
+            closeDeleteModal();
+            applyFilter();
+            toast('🗑 Đã xoá dịch vụ thành công!');
+            btn.disabled = false; btn.innerHTML = '<i class="fas fa-trash-alt"></i> Xoá';
+        }, 400);
+    }
+
+    // ══════════════════════════════════════════════
+    //  EXPORT CSV
+    // ══════════════════════════════════════════════
+    function exportCSV() {
+        toggleExportMenu();
+        const headers = ['ID','Tên dịch vụ','Khoa/Phòng','Giá','Trạng thái','Mô tả'];
+        const rows = filtered.map(s => [s.id, s.name, s.department, '$'+s.price, s.status==='active'?'Hoạt động':'Không hoạt động', s.description||'']);
+        const csv = [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+        const blob = new Blob(['\uFEFF'+csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url;
+        a.download = 'dich-vu-' + new Date().toISOString().slice(0,10) + '.csv';
+        a.click(); URL.revokeObjectURL(url);
+        toast('📥 Đã xuất file CSV!');
+    }
+
+    // ══════════════════════════════════════════════
+    //  EXPORT MENU TOGGLE
+    // ══════════════════════════════════════════════
+    function toggleExportMenu() {
+        document.getElementById('exportMenu').classList.toggle('open');
+    }
+    document.addEventListener('click', e => {
+        if (!e.target.closest('.btn-export')) {
+            document.getElementById('exportMenu')?.classList.remove('open');
+        }
+    });
+
+    // ══════════════════════════════════════════════
+    //  HELPERS
+    // ══════════════════════════════════════════════
+    function esc(v) { return String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+    function toast(msg, type='success') {
+        const wrap = document.getElementById('toastWrap');
+        const t = document.createElement('div');
+        t.className = `toast ${type}`;
+        t.textContent = msg;
+        wrap.appendChild(t);
+        setTimeout(() => t.remove(), 3200);
+    }
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { closeServiceModal(); closeViewModal(); closeDeleteModal(); }
+    });
+
+    // ══════════════════════════════════════════════
+    //  INIT
+    // ══════════════════════════════════════════════
+    init();
+</script>
+</body>
+</html>
