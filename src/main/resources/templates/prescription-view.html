@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Quản lý kê thuốc – Preclinic</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+    <style>
+        :root {
+            --sidebar-bg: #0f172a;
+            --sidebar-w: 240px;
+            --accent: #6366f1;
+            --accent2: #22d3ee;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --muted: #64748b;
+            --font: 'Plus Jakarta Sans', sans-serif;
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: var(--font); background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+        /* ══ SIDEBAR ══ */
+        .sidebar { width: var(--sidebar-w); background: var(--sidebar-bg); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 100; overflow: hidden; }
+        .sidebar-logo { padding: 20px 20px 16px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.07); }
+        .logo-icon { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: flex; align-items: center; justify-content: center; font-size: 16px; color: #fff; flex-shrink: 0; }
+        .logo-text { font-size: 16px; font-weight: 800; color: #fff; }
+        .logo-text span { color: var(--accent2); }
+        .sidebar-clinic { margin: 14px 14px 0; background: rgba(255,255,255,0.06); border-radius: 10px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+        .clinic-avatar { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #6366f1, #818cf8); display: flex; align-items: center; justify-content: center; font-size: 13px; color: #fff; font-weight: 700; flex-shrink: 0; }
+        .clinic-name { font-size: 12.5px; font-weight: 600; color: #e2e8f0; }
+        .clinic-loc { font-size: 11px; color: #64748b; }
+        .sidebar-nav { padding: 16px 0; flex: 1; overflow-y: auto; }
+        .nav-label { font-size: 10px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.08em; padding: 6px 20px 4px; }
+        .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 20px; text-decoration: none; color: #94a3b8; font-size: 13px; font-weight: 500; border-left: 3px solid transparent; transition: all 0.18s; }
+        .nav-item:hover { color: #e2e8f0; background: rgba(255,255,255,0.04); }
+        .nav-item.active { color: #fff; background: rgba(99,102,241,0.15); border-left-color: var(--accent); }
+        .nav-item i { width: 16px; text-align: center; font-size: 13px; flex-shrink: 0; }
+        .nav-badge { margin-left: auto; background: var(--danger); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 10px; }
+        .nav-badge.yellow { background: var(--warning); }
+        .sidebar-footer { padding: 14px; border-top: 1px solid rgba(255,255,255,0.06); }
+        .sidebar-user { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-radius: 10px; cursor: pointer; }
+        .sidebar-user:hover { background: rgba(255,255,255,0.05); }
+        .user-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #10b981, #059669); display: flex; align-items: center; justify-content: center; font-size: 13px; color: #fff; font-weight: 700; flex-shrink: 0; }
+        .user-name { font-size: 13px; font-weight: 600; color: #e2e8f0; }
+        .user-role { font-size: 11px; color: #64748b; }
+
+        /* ══ MAIN ══ */
+        .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+        /* TOPBAR */
+        .topbar { background: var(--card); border-bottom: 1px solid var(--border); padding: 0 28px; height: 60px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 50; }
+        .topbar-icon { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #10b981, #059669); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 15px; flex-shrink: 0; }
+        .topbar-title { font-size: 16px; font-weight: 800; }
+        .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+        .btn-new-rx { display: inline-flex; align-items: center; gap: 7px; padding: 9px 18px; border-radius: 10px; background: linear-gradient(135deg, #10b981, #059669); color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; border: none; font-family: var(--font); box-shadow: 0 2px 8px rgba(16,185,129,0.3); transition: all 0.18s; }
+        .btn-new-rx:hover { box-shadow: 0 4px 16px rgba(16,185,129,0.45); transform: translateY(-1px); }
+
+        /* ══ CONTENT ══ */
+        .content { padding: 24px 28px; flex: 1; }
+
+        /* STATS */
+        .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
+        .stat-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 18px 20px; display: flex; align-items: center; gap: 14px; }
+        .stat-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
+        .si-green  { background: #d1fae5; color: #059669; }
+        .si-blue   { background: #dbeafe; color: #2563eb; }
+        .si-yellow { background: #fef3c7; color: #d97706; }
+        .si-red    { background: #fee2e2; color: #dc2626; }
+        .stat-num { font-size: 26px; font-weight: 800; line-height: 1; }
+        .stat-lbl { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+        /* FILTER BAR */
+        .filter-bar { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 14px 18px; margin-bottom: 18px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .search-box { flex: 1; min-width: 220px; position: relative; }
+        .search-box i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 13px; }
+        .search-box input { width: 100%; border: 1.5px solid var(--border); border-radius: 9px; padding: 9px 12px 9px 36px; font-size: 13px; font-family: var(--font); background: var(--bg); color: var(--text); outline: none; transition: border-color 0.15s; }
+        .search-box input:focus { border-color: var(--accent); background: #fff; }
+        .filter-select { border: 1.5px solid var(--border); border-radius: 9px; padding: 9px 14px; font-size: 13px; font-family: var(--font); background: var(--bg); color: var(--text); outline: none; cursor: pointer; }
+        .filter-select:focus { border-color: var(--accent); }
+        .filter-tabs { display: flex; background: var(--bg); border: 1.5px solid var(--border); border-radius: 9px; overflow: hidden; }
+        .filter-tab { padding: 7px 16px; font-size: 12.5px; font-weight: 600; cursor: pointer; border: none; background: none; font-family: var(--font); color: var(--muted); transition: all 0.15s; }
+        .filter-tab.active { background: var(--accent); color: #fff; }
+
+        /* TABLE */
+        .table-wrap { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; overflow: hidden; }
+        .table-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+        .table-title { font-size: 14px; font-weight: 800; }
+        .table-count { font-size: 12px; color: var(--muted); background: var(--bg); border: 1.5px solid var(--border); border-radius: 20px; padding: 3px 12px; }
+        table { width: 100%; border-collapse: collapse; }
+        thead th { background: #f8fafc; padding: 11px 16px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; text-align: left; border-bottom: 1.5px solid var(--border); white-space: nowrap; }
+        tbody tr { border-bottom: 1px solid #f1f5f9; transition: background 0.12s; cursor: pointer; }
+        tbody tr:last-child { border-bottom: none; }
+        tbody tr:hover td { background: #f8faff; }
+        td { padding: 13px 16px; font-size: 13px; vertical-align: middle; }
+
+        /* Cells */
+        .rx-code { font-family: monospace; font-size: 13px; font-weight: 700; color: var(--accent); background: #eef2ff; padding: 3px 9px; border-radius: 6px; }
+        .pt-cell { display: flex; align-items: center; gap: 9px; }
+        .pt-av { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #6366f1, #8b5cf6); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #fff; flex-shrink: 0; }
+        .pt-name { font-weight: 700; font-size: 13px; }
+        .pt-phone { font-size: 11px; color: var(--muted); }
+        .doc-name { font-weight: 600; }
+        .doc-dept { font-size: 11px; color: var(--muted); }
+        .med-count { display: inline-flex; align-items: center; gap: 5px; background: #f0fdf4; color: #059669; border: 1.5px solid #bbf7d0; border-radius: 20px; padding: 3px 10px; font-size: 11.5px; font-weight: 700; }
+        .status-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 6px; font-size: 11.5px; font-weight: 700; }
+        .status-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; }
+        .s-active    { background: #d1fae5; color: #059669; } .s-active::before { background: #059669; }
+        .s-cancelled { background: #fee2e2; color: #dc2626; } .s-cancelled::before { background: #dc2626; }
+        .td-actions { display: flex; align-items: center; gap: 6px; }
+        .act-btn { height: 30px; border-radius: 7px; border: 1.5px solid var(--border); background: var(--bg); color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 0 10px; font-family: var(--font); transition: all 0.15s; white-space: nowrap; }
+        .act-btn:hover { border-color: var(--accent); color: var(--accent); }
+        .act-btn.danger:hover { border-color: var(--danger); color: var(--danger); }
+        .act-btn.success { border-color: #10b981; color: #10b981; }
+        .date-cell { color: var(--muted); font-size: 12.5px; }
+
+        /* EMPTY */
+        .empty-state { text-align: center; padding: 70px 20px; color: var(--muted); }
+        .empty-state i { font-size: 44px; margin-bottom: 14px; display: block; color: #cbd5e1; }
+        .empty-state p { font-size: 14px; font-weight: 600; }
+        .empty-state small { font-size: 12px; color: #94a3b8; }
+
+        /* ══ MODAL ══ */
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 200; align-items: center; justify-content: center; padding: 20px; }
+        .modal-overlay.open { display: flex; }
+        .modal-box { background: #fff; border-radius: 18px; width: 820px; max-width: 98vw; max-height: 92vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.22); animation: modalIn 0.22s ease; }
+        @keyframes modalIn { from { opacity:0; transform:translateY(-14px); } to { opacity:1; transform:translateY(0); } }
+        .modal-top { padding: 20px 24px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: #fff; z-index: 10; border-radius: 18px 18px 0 0; }
+        .modal-title-wrap { display: flex; align-items: center; gap: 10px; }
+        .modal-icon { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; }
+        .modal-title { font-size: 16px; font-weight: 800; }
+        .modal-close { background: #f1f5f9; border: none; border-radius: 8px; width: 32px; height: 32px; cursor: pointer; font-size: 16px; color: var(--muted); transition: background 0.15s; }
+        .modal-close:hover { background: #fee2e2; color: var(--danger); }
+        .modal-body { padding: 24px; }
+
+        /* Form fields */
+        .form-row { display: grid; gap: 14px; margin-bottom: 16px; }
+        .form-row.cols-2 { grid-template-columns: 1fr 1fr; }
+        .form-row.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+        .field-group { display: flex; flex-direction: column; gap: 6px; }
+        .field-label { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+        .field-req { color: var(--danger); }
+        .field-input { border: 1.5px solid var(--border); border-radius: 9px; padding: 10px 13px; font-size: 13px; font-family: var(--font); color: var(--text); background: var(--bg); outline: none; transition: border-color 0.15s; width: 100%; }
+        .field-input:focus { border-color: var(--accent); background: #fff; box-shadow: 0 0 0 3px rgba(99,102,241,0.1); }
+        textarea.field-input { resize: vertical; min-height: 80px; }
+
+        /* Section header */
+        .section-head { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin: 20px 0 12px; }
+        .section-head::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+        /* Medicines table form */
+        .rx-form-header { display: grid; grid-template-columns: 2.5fr 1fr 0.8fr 1.2fr 0.8fr 1.4fr auto; gap: 8px; margin-bottom: 6px; padding: 0 4px; }
+        .rx-form-header span { font-size: 10.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+        .rx-form-row { display: grid; grid-template-columns: 2.5fr 1fr 0.8fr 1.2fr 0.8fr 1.4fr auto; gap: 8px; align-items: center; margin-bottom: 8px; background: var(--bg); border-radius: 10px; padding: 8px; border: 1.5px solid var(--border); transition: border-color 0.15s; }
+        .rx-form-row:hover { border-color: #c7d2fe; }
+        .rx-form-row input { border: 1.5px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; font-family: var(--font); color: var(--text); background: #fff; outline: none; width: 100%; transition: border-color 0.15s; }
+        .rx-form-row input:focus { border-color: var(--accent); }
+
+        /* Usage schedule */
+        .usage-row { display: flex; gap: 6px; align-items: center; }
+        .usage-box { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+        .usage-lbl { font-size: 9px; color: var(--muted); font-weight: 600; }
+        .usage-box input[type="number"] { width: 38px; text-align: center; padding: 6px 4px; }
+
+        .btn-rx-remove { width: 30px; height: 30px; border-radius: 7px; border: 1.5px solid #fecaca; background: #fff; color: var(--danger); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; transition: all 0.15s; }
+        .btn-rx-remove:hover { background: #fee2e2; }
+        .btn-rx-add { display: inline-flex; align-items: center; gap: 7px; padding: 9px 18px; border-radius: 8px; border: 2px dashed #a5b4fc; background: #eef2ff; color: var(--accent); font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: var(--font); margin-top: 6px; transition: all 0.15s; }
+        .btn-rx-add:hover { background: #e0e7ff; border-color: var(--accent); }
+
+        /* Modal footer */
+        .modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; gap: 10px; justify-content: flex-end; }
+        .btn-modal { display: inline-flex; align-items: center; gap: 7px; padding: 10px 22px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; border: none; font-family: var(--font); transition: all 0.18s; }
+        .btn-primary-modal { background: linear-gradient(135deg, #10b981, #059669); color: #fff; box-shadow: 0 2px 8px rgba(16,185,129,0.3); }
+        .btn-primary-modal:hover { box-shadow: 0 4px 16px rgba(16,185,129,0.4); }
+        .btn-outline-modal { background: var(--bg); color: var(--text); border: 1.5px solid var(--border); }
+        .btn-outline-modal:hover { border-color: var(--accent); color: var(--accent); }
+
+        /* ══ DETAIL MODAL ══ */
+        .detail-section { margin-bottom: 20px; }
+        .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .detail-item { background: var(--bg); border-radius: 10px; padding: 12px 14px; }
+        .detail-item.full { grid-column: 1 / -1; }
+        .detail-key { font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+        .detail-val { font-size: 13.5px; font-weight: 700; color: var(--text); }
+        .detail-val.muted { font-weight: 400; color: var(--muted); font-style: italic; }
+
+        /* Medicine display table */
+        .med-table { width: 100%; border-collapse: collapse; border-radius: 10px; overflow: hidden; border: 1.5px solid var(--border); }
+        .med-table th { background: #f8fafc; padding: 9px 13px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; text-align: left; border-bottom: 1px solid var(--border); }
+        .med-table td { padding: 10px 13px; font-size: 13px; border-bottom: 1px solid #f1f5f9; }
+        .med-table tr:last-child td { border-bottom: none; }
+        .med-table tr:hover td { background: #f8fafc; }
+        .usage-pill { display: inline-flex; gap: 5px; }
+        .u-pill { background: #eef2ff; color: var(--accent); border-radius: 20px; padding: 2px 9px; font-size: 11px; font-weight: 700; }
+        .u-pill.zero { background: #f1f5f9; color: #94a3b8; }
+
+        /* TOAST */
+        #toastWrap { position: fixed; bottom: 24px; right: 24px; z-index: 999; display: flex; flex-direction: column; gap: 8px; }
+        .toast { padding: 12px 18px; border-radius: 10px; font-size: 13px; font-weight: 600; color: #fff; background: #1e293b; box-shadow: 0 4px 16px rgba(0,0,0,0.18); animation: toastIn 0.25s ease; }
+        .toast.success { background: #059669; } .toast.error { background: #dc2626; } .toast.info { background: #6366f1; }
+        @keyframes toastIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+        ::-webkit-scrollbar { width: 5px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══ -->
+<aside class="sidebar">
+    <div class="sidebar-logo">
+        <div class="logo-icon">✚</div>
+        <div class="logo-text">Pre<span>clinic</span></div>
+    </div>
+    <div class="sidebar-clinic">
+        <div class="clinic-avatar">TC</div>
+        <div>
+            <div class="clinic-name">Trustcare Clinic</div>
+            <div class="clinic-loc">Las Vegas</div>
+        </div>
+    </div>
+    <nav class="sidebar-nav">
+        <div class="nav-label">Main Menu</div>
+        <a href="/doctor-dashboard" class="nav-item"><i class="fas fa-th-large"></i> Tổng quan <i class="fas fa-chevron-right" style="margin-left:auto;font-size:10px;opacity:0.4;"></i></a>
+        <a href="/today-appointments" class="nav-item"><i class="fas fa-calendar-check"></i> Lịch khám hôm nay <span class="nav-badge yellow" th:text="${pendingCount ?: ''}"></span></a>
+        <a href="/follow-up" class="nav-item"><i class="fas fa-history"></i> Lịch tái khám <i class="fas fa-chevron-right" style="margin-left:auto;font-size:10px;opacity:0.4;"></i></a>
+        <a href="/appointments" class="nav-item"><i class="fas fa-bell"></i> Yêu cầu xác nhận <i class="fas fa-chevron-right" style="margin-left:auto;font-size:10px;opacity:0.4;"></i></a>
+        <a href="/medical-records" class="nav-item"><i class="fas fa-file-medical-alt"></i> Ghi chú / kết quả khám <i class="fas fa-chevron-right" style="margin-left:auto;font-size:10px;opacity:0.4;"></i></a>
+        <a href="/prescriptions" class="nav-item active"><i class="fas fa-pills"></i> Quản lý kê thuốc <i class="fas fa-chevron-right" style="margin-left:auto;font-size:10px;opacity:0.4;"></i></a>
+        <a href="#" class="nav-item"><i class="fas fa-question-circle"></i> Hỗ trợ <i class="fas fa-chevron-right" style="margin-left:auto;font-size:10px;opacity:0.4;"></i></a>
+    </nav>
+    <div class="sidebar-footer">
+        <div class="sidebar-user">
+            <div class="user-avatar">BS</div>
+            <div>
+                <div class="user-name">Bác sĩ</div>
+                <div class="user-role">Doctor</div>
+            </div>
+            <i class="fas fa-ellipsis-v" style="margin-left:auto;color:#475569;font-size:12px;"></i>
+        </div>
+    </div>
+</aside>
+
+<!-- ══ MAIN ══ -->
+<div class="main">
+    <!-- TOPBAR -->
+    <div class="topbar">
+        <div class="topbar-icon"><i class="fas fa-pills"></i></div>
+        <div class="topbar-title">Quản lý kê thuốc</div>
+        <div class="topbar-right">
+            <button class="btn-new-rx" onclick="openCreateModal()">
+                <i class="fas fa-plus"></i> Tạo đơn thuốc mới
+            </button>
+        </div>
+    </div>
+
+    <div class="content">
+
+        <!-- STATS -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-icon si-green"><i class="fas fa-prescription-bottle-alt"></i></div>
+                <div>
+                    <div class="stat-num" th:text="${totalPrescriptions}">0</div>
+                    <div class="stat-lbl">Tổng đơn thuốc</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon si-blue"><i class="fas fa-check-circle"></i></div>
+                <div>
+                    <div class="stat-num" th:text="${activeCount}">0</div>
+                    <div class="stat-lbl">Đang hiệu lực</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon si-yellow"><i class="fas fa-calendar-day"></i></div>
+                <div>
+                    <div class="stat-num" th:text="${todayCount}">0</div>
+                    <div class="stat-lbl">Kê hôm nay</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon si-red"><i class="fas fa-ban"></i></div>
+                <div>
+                    <div class="stat-num" th:text="${cancelledCount}">0</div>
+                    <div class="stat-lbl">Đã huỷ</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FILTER BAR -->
+        <div class="filter-bar">
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" id="searchInput" placeholder="Tìm theo tên bệnh nhân, mã đơn, bác sĩ..."/>
+            </div>
+            <div class="filter-tabs">
+                <button class="filter-tab active" onclick="filterStatus('all', this)">Tất cả</button>
+                <button class="filter-tab" onclick="filterStatus('ACTIVE', this)">Đang hiệu lực</button>
+                <button class="filter-tab" onclick="filterStatus('CANCELLED', this)">Đã huỷ</button>
+            </div>
+        </div>
+
+        <!-- TABLE -->
+        <div class="table-wrap">
+            <div class="table-header">
+                <div class="table-title"><i class="fas fa-list" style="color:var(--accent);margin-right:8px;"></i>Danh sách đơn thuốc</div>
+                <span class="table-count" id="rxCount">0 đơn</span>
+            </div>
+
+            <div th:if="${prescriptions == null or #lists.isEmpty(prescriptions)}" class="empty-state">
+                <i class="fas fa-prescription-bottle"></i>
+                <p>Chưa có đơn thuốc nào</p>
+                <small>Nhấn "Tạo đơn thuốc mới" để bắt đầu</small>
+            </div>
+
+            <div th:if="${prescriptions != null and !#lists.isEmpty(prescriptions)}">
+                <table id="rxTable">
+                    <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Mã đơn</th>
+                        <th>Bệnh nhân</th>
+                        <th>Bác sĩ / Khoa</th>
+                        <th>Chẩn đoán</th>
+                        <th>Số thuốc</th>
+                        <th>Ngày kê</th>
+                        <th>Trạng thái</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody id="rxBody">
+                    <tr th:each="rx, stat : ${prescriptions}"
+                        class="rx-row"
+                        th:attr="data-id=${rx.id},
+                                 data-status=${rx.status},
+                                 data-patient=${rx.patient != null ? rx.patient.firstName + ' ' + rx.patient.lastName : ''},
+                                 data-doctor=${rx.doctor != null ? rx.doctor.name : ''},
+                                 data-code=${rx.prescriptionCode != null ? rx.prescriptionCode : ''}"
+                        th:onclick="'openDetail(' + ${rx.id} + ')'">
+
+                        <td style="color:var(--muted);font-weight:600;" th:text="${stat.index + 1}">1</td>
+
+                        <td onclick="event.stopPropagation()">
+                            <span class="rx-code" th:text="${rx.prescriptionCode ?: 'RX-???'}">RX-000001</span>
+                        </td>
+
+                        <td>
+                            <div class="pt-cell">
+                                <div class="pt-av" th:text="${rx.patient != null ? #strings.substring(rx.patient.firstName,0,1) : '?'}">A</div>
+                                <div>
+                                    <div class="pt-name" th:text="${rx.patient != null ? rx.patient.firstName + ' ' + rx.patient.lastName : 'N/A'}">N/A</div>
+                                    <div class="pt-phone" th:text="${rx.patient != null ? rx.patient.phone : ''}"></div>
+                                </div>
+                            </div>
+                        </td>
+
+                        <td>
+                            <div class="doc-name" th:text="${rx.doctor != null ? 'Dr. ' + rx.doctor.name : 'N/A'}">N/A</div>
+                            <div class="doc-dept" th:text="${rx.doctor != null ? rx.doctor.department : ''}"></div>
+                        </td>
+
+                        <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;"
+                            th:text="${rx.diagnosis != null and !rx.diagnosis.isEmpty() ? rx.diagnosis : '—'}">—</td>
+
+                        <td onclick="event.stopPropagation()">
+                            <span class="med-count"><i class="fas fa-pills"></i>
+                                <span th:text="${rx.medicines != null ? 'Xem' : '0'}">0</span>
+                            </span>
+                        </td>
+
+                        <td class="date-cell"
+                            th:text="${rx.prescribedAt != null ? #strings.substring(rx.prescribedAt, 0, 10) : 'N/A'}">N/A</td>
+
+                        <td>
+                            <span th:class="${'status-badge ' + (rx.status == 'ACTIVE' ? 's-active' : 's-cancelled')}"
+                                  th:text="${rx.status == 'ACTIVE' ? 'Hiệu lực' : 'Đã huỷ'}">Hiệu lực</span>
+                        </td>
+
+                        <td onclick="event.stopPropagation()">
+                            <div class="td-actions">
+                                <button class="act-btn" th:onclick="'openDetail(' + ${rx.id} + ')'">
+                                    <i class="fas fa-eye"></i> Xem
+                                </button>
+                                <button class="act-btn success" th:onclick="'openEditModal(' + ${rx.id} + ')'">
+                                    <i class="fas fa-pen"></i>
+                                </button>
+                                <button class="act-btn danger"
+                                        th:if="${rx.status == 'ACTIVE'}"
+                                        th:onclick="'cancelRx(' + ${rx.id} + ')'">
+                                    <i class="fas fa-ban"></i>
+                                </button>
+                                <button class="act-btn danger"
+                                        th:onclick="'deleteRx(' + ${rx.id} + ')'">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ══ MODAL TẠO / SỬA ĐƠN THUỐC ══ -->
+<div class="modal-overlay" id="formModal">
+    <div class="modal-box">
+        <div class="modal-top">
+            <div class="modal-title-wrap">
+                <div class="modal-icon" style="background:linear-gradient(135deg,#10b981,#059669);">
+                    <i class="fas fa-pills"></i>
+                </div>
+                <div class="modal-title" id="formModalTitle">Tạo đơn thuốc mới</div>
+            </div>
+            <button class="modal-close" onclick="closeFormModal()">✕</button>
+        </div>
+        <div class="modal-body">
+
+            <input type="hidden" id="editRxId"/>
+
+            <!-- Thông tin chung -->
+            <div class="section-head"><i class="fas fa-info-circle" style="color:var(--accent);"></i> Thông tin chung</div>
+            <div class="form-row cols-2">
+                <div class="field-group">
+                    <label class="field-label">Bệnh nhân <span class="field-req">*</span></label>
+                    <select class="field-input" id="fPatient">
+                        <option value="">-- Chọn bệnh nhân --</option>
+                        <option th:each="p : ${patients}" th:value="${p.id}"
+                                th:text="${p.firstName + ' ' + p.lastName}"></option>
+                    </select>
+                </div>
+                <div class="field-group">
+                    <label class="field-label">Bác sĩ kê đơn <span class="field-req">*</span></label>
+                    <select class="field-input" id="fDoctor">
+                        <option value="">-- Chọn bác sĩ --</option>
+                        <option th:each="d : ${doctors}" th:value="${d.id}"
+                                th:text="${d.name + (d.department != null ? ' — ' + d.department : '')}"></option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row cols-2">
+                <div class="field-group">
+                    <label class="field-label">Lịch khám liên kết <span style="color:#94a3b8;font-weight:400;">(tuỳ chọn)</span></label>
+                    <input type="number" class="field-input" id="fAppointment" placeholder="ID lịch hẹn (nếu có)"/>
+                </div>
+                <div class="field-group">
+                    <label class="field-label">Chẩn đoán</label>
+                    <input type="text" class="field-input" id="fDiagnosis" placeholder="VD: Viêm họng cấp, Cảm cúm..."/>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="field-group">
+                    <label class="field-label">Ghi chú tổng quát</label>
+                    <textarea class="field-input" id="fGeneralNote" placeholder="Dặn dò chung, lưu ý khi dùng thuốc..."></textarea>
+                </div>
+            </div>
+
+            <!-- Danh sách thuốc -->
+            <div class="section-head"><i class="fas fa-prescription-bottle-alt" style="color:#059669;"></i> Danh sách thuốc <span class="field-req">*</span></div>
+
+            <div class="rx-form-header">
+                <span>Tên thuốc</span>
+                <span>Liều lượng</span>
+                <span>Số lượng</span>
+                <span>Sáng / Trưa / Tối</span>
+                <span>Số ngày</span>
+                <span>Ghi chú</span>
+                <span></span>
+            </div>
+            <div id="medicineRows"></div>
+            <button class="btn-rx-add" onclick="addMedicineRow()">
+                <i class="fas fa-plus"></i> Thêm thuốc
+            </button>
+
+        </div>
+        <div class="modal-footer">
+            <button class="btn-modal btn-outline-modal" onclick="closeFormModal()">Huỷ bỏ</button>
+            <button class="btn-modal btn-primary-modal" onclick="submitForm()">
+                <i class="fas fa-save"></i> Lưu đơn thuốc
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ══ MODAL CHI TIẾT ══ -->
+<div class="modal-overlay" id="detailModal">
+    <div class="modal-box">
+        <div class="modal-top">
+            <div class="modal-title-wrap">
+                <div class="modal-icon" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);">
+                    <i class="fas fa-file-prescription"></i>
+                </div>
+                <div class="modal-title" id="detailModalCode">Chi tiết đơn thuốc</div>
+            </div>
+            <button class="modal-close" onclick="closeDetailModal()">✕</button>
+        </div>
+        <div class="modal-body" id="detailBody">
+            <div style="text-align:center;padding:40px;color:var(--muted);">
+                <i class="fas fa-spinner fa-spin" style="font-size:24px;"></i>
+                <p style="margin-top:12px;font-size:13px;">Đang tải...</p>
+            </div>
+        </div>
+        <div class="modal-footer" id="detailFooter"></div>
+    </div>
+</div>
+
+<div id="toastWrap"></div>
+
+<script>
+    // ── Filter / Search ──
+    const rows = () => document.querySelectorAll('.rx-row');
+    let currentStatusFilter = 'all';
+
+    document.getElementById('searchInput')?.addEventListener('input', applyFilter);
+
+    function filterStatus(status, btn) {
+        currentStatusFilter = status;
+        document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        applyFilter();
+    }
+
+    function applyFilter() {
+        const q = (document.getElementById('searchInput').value || '').toLowerCase();
+        let visible = 0;
+        rows().forEach(r => {
+            const patient = (r.dataset.patient || '').toLowerCase();
+            const doctor  = (r.dataset.doctor  || '').toLowerCase();
+            const code    = (r.dataset.code    || '').toLowerCase();
+            const status  = r.dataset.status;
+            const matchQ  = !q || patient.includes(q) || doctor.includes(q) || code.includes(q);
+            const matchS  = currentStatusFilter === 'all' || status === currentStatusFilter;
+            r.style.display = matchQ && matchS ? '' : 'none';
+            if (matchQ && matchS) visible++;
+        });
+        const el = document.getElementById('rxCount');
+        if (el) el.textContent = visible + ' đơn';
+    }
+
+    // Update count on load
+    window.addEventListener('DOMContentLoaded', () => {
+        const el = document.getElementById('rxCount');
+        if (el) el.textContent = rows().length + ' đơn';
+    });
+
+    // ══════════════════════════════════════════════
+    // ── FORM MODAL ──
+    // ══════════════════════════════════════════════
+    function openCreateModal() {
+        document.getElementById('editRxId').value = '';
+        document.getElementById('formModalTitle').textContent = 'Tạo đơn thuốc mới';
+        document.getElementById('fPatient').value = '';
+        document.getElementById('fDoctor').value = '';
+        document.getElementById('fAppointment').value = '';
+        document.getElementById('fDiagnosis').value = '';
+        document.getElementById('fGeneralNote').value = '';
+        document.getElementById('medicineRows').innerHTML = '';
+        addMedicineRow();
+        addMedicineRow();
+        document.getElementById('formModal').classList.add('open');
+    }
+
+    function openEditModal(id) {
+        fetch('/prescriptions/' + id + '/detail')
+            .then(r => r.json())
+            .then(d => {
+                document.getElementById('editRxId').value = id;
+                document.getElementById('formModalTitle').textContent = 'Sửa đơn thuốc ' + (d.prescriptionCode || '');
+                document.getElementById('fPatient').value = d.patientId || '';
+                document.getElementById('fDoctor').value = d.doctorId || '';
+                document.getElementById('fAppointment').value = d.appointmentId || '';
+                document.getElementById('fDiagnosis').value = d.diagnosis || '';
+                document.getElementById('fGeneralNote').value = d.generalNote || '';
+                document.getElementById('medicineRows').innerHTML = '';
+                const meds = safeParseJson(d.medicines);
+                if (meds && meds.length > 0) {
+                    meds.forEach(m => addMedicineRow(m));
+                } else {
+                    addMedicineRow();
+                }
+                document.getElementById('formModal').classList.add('open');
+            })
+            .catch(() => showToast('Không thể tải đơn thuốc', 'error'));
+    }
+
+    function closeFormModal() {
+        document.getElementById('formModal').classList.remove('open');
+    }
+
+    // ── Medicine Row ──
+    function addMedicineRow(data = {}) {
+        const row = document.createElement('div');
+        row.className = 'rx-form-row';
+        row.innerHTML = `
+            <input type="text" placeholder="VD: Paracetamol 500mg" value="${data.name || ''}"/>
+            <input type="text" placeholder="500mg" value="${data.dosage || ''}"/>
+            <input type="number" placeholder="20" min="1" value="${data.quantity || ''}"/>
+            <div class="usage-row">
+                <div class="usage-box"><div class="usage-lbl">Sáng</div><input type="number" min="0" max="9" value="${data.morning ?? 1}" placeholder="1"/></div>
+                <div class="usage-box"><div class="usage-lbl">Trưa</div><input type="number" min="0" max="9" value="${data.noon ?? 0}" placeholder="0"/></div>
+                <div class="usage-box"><div class="usage-lbl">Tối</div><input type="number" min="0" max="9" value="${data.evening ?? 1}" placeholder="1"/></div>
+            </div>
+            <input type="number" placeholder="7" min="1" value="${data.days || ''}"/>
+            <input type="text" placeholder="Ghi chú..." value="${data.note || ''}"/>
+            <button class="btn-rx-remove" onclick="this.closest('.rx-form-row').remove()" title="Xoá">
+                <i class="fas fa-trash"></i>
+            </button>`;
+        document.getElementById('medicineRows').appendChild(row);
+    }
+
+    // ── Submit ──
+    function submitForm() {
+        const patientId = document.getElementById('fPatient').value;
+        const doctorId  = document.getElementById('fDoctor').value;
+        if (!patientId || !doctorId) { showToast('Vui lòng chọn bệnh nhân và bác sĩ', 'error'); return; }
+
+        // Thu thập thuốc
+        const medicines = [];
+        document.querySelectorAll('#medicineRows .rx-form-row').forEach(row => {
+            const inputs = row.querySelectorAll('input');
+            const name = inputs[0].value.trim();
+            if (!name) return;
+            const usages = row.querySelectorAll('.usage-row input');
+            medicines.push({
+                name,
+                dosage:   inputs[1].value.trim(),
+                quantity: parseInt(inputs[2].value) || 0,
+                morning:  parseInt(usages[0].value) || 0,
+                noon:     parseInt(usages[1].value) || 0,
+                evening:  parseInt(usages[2].value) || 0,
+                days:     parseInt(inputs[3].value) || 0,
+                note:     inputs[4].value.trim()
+            });
+        });
+        if (medicines.length === 0) { showToast('Vui lòng thêm ít nhất 1 thuốc', 'error'); return; }
+
+        const editId = document.getElementById('editRxId').value;
+        const body = {
+            patientId,
+            doctorId,
+            appointmentId: document.getElementById('fAppointment').value,
+            diagnosis:    document.getElementById('fDiagnosis').value.trim(),
+            generalNote:  document.getElementById('fGeneralNote').value.trim(),
+            medicines
+        };
+
+        const isEdit = !!editId;
+        const url    = isEdit ? '/prescriptions/' + editId : '/prescriptions';
+        const method = isEdit ? 'PUT' : 'POST';
+
+        fetch(url, {
+            method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        })
+        .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+        .then(() => {
+            showToast(isEdit ? '✅ Đã cập nhật đơn thuốc' : '✅ Tạo đơn thuốc thành công', 'success');
+            closeFormModal();
+            setTimeout(() => location.reload(), 1200);
+        })
+        .catch(() => showToast('Có lỗi xảy ra, vui lòng thử lại', 'error'));
+    }
+
+    // ══════════════════════════════════════════════
+    // ── DETAIL MODAL ──
+    // ══════════════════════════════════════════════
+    function openDetail(id) {
+        document.getElementById('detailModal').classList.add('open');
+        document.getElementById('detailBody').innerHTML = `
+            <div style="text-align:center;padding:40px;color:var(--muted);">
+                <i class="fas fa-spinner fa-spin" style="font-size:24px;"></i>
+                <p style="margin-top:12px;font-size:13px;">Đang tải...</p>
+            </div>`;
+        document.getElementById('detailFooter').innerHTML = '';
+
+        fetch('/prescriptions/' + id + '/detail')
+            .then(r => r.json())
+            .then(d => renderDetail(d))
+            .catch(() => {
+                document.getElementById('detailBody').innerHTML =
+                    `<div style="text-align:center;padding:40px;color:#dc2626;"><i class="fas fa-exclamation-circle" style="font-size:28px;"></i><p style="margin-top:12px;">Không thể tải chi tiết</p></div>`;
+            });
+    }
+
+    function closeDetailModal() {
+        document.getElementById('detailModal').classList.remove('open');
+    }
+
+    function renderDetail(d) {
+        document.getElementById('detailModalCode').textContent = d.prescriptionCode || 'Chi tiết đơn thuốc';
+        const statusBadge = d.status === 'ACTIVE'
+            ? '<span class="status-badge s-active">Đang hiệu lực</span>'
+            : '<span class="status-badge s-cancelled">Đã huỷ</span>';
+
+        // Medicines
+        const meds = safeParseJson(d.medicines);
+        let medsHtml = '<span style="color:var(--muted);font-style:italic;">Không có thuốc</span>';
+        if (meds && meds.length > 0) {
+            medsHtml = `<table class="med-table">
+                <thead><tr><th>#</th><th>Tên thuốc</th><th>Liều lượng</th><th>Số lượng</th><th>Cách dùng (S/T/T)</th><th>Số ngày</th><th>Ghi chú</th></tr></thead>
+                <tbody>` +
+                meds.map((m, i) => `<tr>
+                    <td style="color:var(--muted);font-weight:600;">${i + 1}</td>
+                    <td style="font-weight:700;">${m.name || '—'}</td>
+                    <td>${m.dosage || '—'}</td>
+                    <td style="font-weight:600;">${m.quantity || 0}</td>
+                    <td>
+                        <div class="usage-pill">
+                            <span class="u-pill ${!m.morning ? 'zero' : ''}">S:${m.morning ?? 0}</span>
+                            <span class="u-pill ${!m.noon    ? 'zero' : ''}">T:${m.noon    ?? 0}</span>
+                            <span class="u-pill ${!m.evening ? 'zero' : ''}">T:${m.evening ?? 0}</span>
+                        </div>
+                    </td>
+                    <td>${m.days ? m.days + ' ngày' : '—'}</td>
+                    <td style="color:var(--muted);font-size:12px;">${m.note || '—'}</td>
+                </tr>`).join('') +
+                `</tbody></table>`;
+        }
+
+        document.getElementById('detailBody').innerHTML = `
+            <div class="detail-section">
+                <div class="section-head"><i class="fas fa-info-circle" style="color:var(--accent);"></i> Thông tin chung</div>
+                <div class="detail-grid">
+                    <div class="detail-item">
+                        <div class="detail-key">Mã đơn thuốc</div>
+                        <div class="detail-val" style="font-family:monospace;color:var(--accent);">${d.prescriptionCode || '—'}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-key">Trạng thái</div>
+                        <div class="detail-val">${statusBadge}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-key">Bệnh nhân</div>
+                        <div class="detail-val">${d.patientName || '—'}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-key">Bác sĩ kê đơn</div>
+                        <div class="detail-val">${d.doctorName ? 'Dr. ' + d.doctorName : '—'}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-key">Chuyên khoa</div>
+                        <div class="detail-val">${d.department || '—'}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-key">Ngày kê đơn</div>
+                        <div class="detail-val">${d.prescribedAt ? d.prescribedAt.substring(0, 16).replace('T', ' ') : '—'}</div>
+                    </div>
+                    <div class="detail-item full">
+                        <div class="detail-key">Chẩn đoán</div>
+                        <div class="detail-val ${!d.diagnosis ? 'muted' : ''}">${d.diagnosis || 'Chưa nhập'}</div>
+                    </div>
+                    ${d.appointmentId ? `<div class="detail-item"><div class="detail-key">Lịch khám liên kết</div><div class="detail-val">#${d.appointmentId} – ${d.appointmentDate || ''}</div></div>` : ''}
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <div class="section-head"><i class="fas fa-pills" style="color:#059669;"></i> Danh sách thuốc</div>
+                ${medsHtml}
+            </div>
+
+            ${d.generalNote ? `
+            <div class="detail-section">
+                <div class="section-head"><i class="fas fa-comment-medical" style="color:#d97706;"></i> Ghi chú chung</div>
+                <div style="background:#fef9c3;border-radius:10px;padding:13px 16px;font-size:13px;color:#92400e;">${d.generalNote}</div>
+            </div>` : ''}
+        `;
+
+        // Footer buttons
+        const footer = document.getElementById('detailFooter');
+        footer.innerHTML = '';
+        if (d.status === 'ACTIVE') {
+            footer.innerHTML += `<button class="btn-modal" style="background:#eef2ff;color:var(--accent);border:none;" onclick="closeDetailModal();openEditModal(${d.id})"><i class="fas fa-pen"></i> Sửa đơn</button>`;
+            footer.innerHTML += `<button class="btn-modal" style="background:#fee2e2;color:#dc2626;border:none;" onclick="cancelRx(${d.id})"><i class="fas fa-ban"></i> Huỷ đơn</button>`;
+        }
+        footer.innerHTML += `<button class="btn-modal btn-outline-modal" onclick="closeDetailModal()">Đóng</button>`;
+    }
+
+    // ══════════════════════════════════════════════
+    // ── ACTIONS ──
+    // ══════════════════════════════════════════════
+    function cancelRx(id) {
+        if (!confirm('Huỷ đơn thuốc này? Hành động này không thể hoàn tác.')) return;
+        fetch('/prescriptions/' + id + '/cancel', { method: 'PATCH' })
+            .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+            .then(() => { showToast('Đã huỷ đơn thuốc', 'info'); setTimeout(() => location.reload(), 1200); })
+            .catch(() => showToast('Có lỗi xảy ra', 'error'));
+    }
+
+    function deleteRx(id) {
+        if (!confirm('Xoá hẳn đơn thuốc này? Không thể khôi phục.')) return;
+        fetch('/prescriptions/' + id, { method: 'DELETE' })
+            .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+            .then(() => { showToast('Đã xoá đơn thuốc', 'info'); setTimeout(() => location.reload(), 1200); })
+            .catch(() => showToast('Có lỗi xảy ra', 'error'));
+    }
+
+    // ── Helpers ──
+    function safeParseJson(str) {
+        if (!str) return null;
+        try { return JSON.parse(str); } catch { return null; }
+    }
+
+    function showToast(msg, type = 'info') {
+        const wrap = document.getElementById('toastWrap');
+        const t = document.createElement('div');
+        t.className = `toast ${type}`;
+        t.textContent = msg;
+        wrap.appendChild(t);
+        setTimeout(() => t.remove(), 3500);
+    }
+
+    // Close on overlay click
+    ['formModal','detailModal'].forEach(id => {
+        document.getElementById(id).addEventListener('click', function(e) {
+            if (e.target === this) {
+                if (id === 'formModal') closeFormModal();
+                else closeDetailModal();
+            }
+        });
+    });
+
+    // ESC
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { closeFormModal(); closeDetailModal(); }
+    });
+</script>
+</body>
+</html>

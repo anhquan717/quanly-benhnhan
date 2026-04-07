@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Lịch khám hôm nay</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+    <style>
+        :root {
+            --sidebar-bg: #0f172a;
+            --sidebar-w: 240px;
+            --accent: #6366f1;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --muted: #64748b;
+            --font: 'Plus Jakarta Sans', sans-serif;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: var(--font); background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+        /* ══ SIDEBAR (giống dashboard) ══ */
+        .sidebar {
+            width: var(--sidebar-w); background: var(--sidebar-bg);
+            display: flex; flex-direction: column;
+            position: fixed; top: 0; left: 0; height: 100vh; z-index: 100;
+        }
+        .sidebar-logo {
+            padding: 20px 20px 16px;
+            display: flex; align-items: center; gap: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.07);
+        }
+        .logo-icon { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #6366f1, #22d3ee); display: flex; align-items: center; justify-content: center; font-size: 16px; color: #fff; flex-shrink: 0; }
+        .logo-text { font-size: 16px; font-weight: 800; color: #fff; }
+        .logo-text span { color: #22d3ee; }
+        .sidebar-clinic { margin: 14px 14px 0; background: rgba(255,255,255,0.06); border-radius: 10px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+        .clinic-avatar { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #6366f1, #818cf8); display: flex; align-items: center; justify-content: center; font-size: 13px; color: #fff; font-weight: 700; flex-shrink: 0; }
+        .clinic-name { font-size: 12.5px; font-weight: 600; color: #e2e8f0; }
+        .clinic-loc { font-size: 11px; color: #64748b; }
+        .sidebar-nav { padding: 16px 0; flex: 1; overflow-y: auto; }
+        .nav-label { font-size: 10px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.08em; padding: 6px 20px 4px; }
+        .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 20px; text-decoration: none; color: #94a3b8; font-size: 13px; font-weight: 500; border-left: 3px solid transparent; transition: all 0.18s; }
+        .nav-item:hover { color: #e2e8f0; background: rgba(255,255,255,0.04); }
+        .nav-item.active { color: #fff; background: rgba(99,102,241,0.15); border-left-color: var(--accent); }
+        .nav-item i { width: 16px; text-align: center; font-size: 13px; flex-shrink: 0; }
+        .nav-badge { margin-left: auto; background: var(--danger); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 10px; }
+        .nav-badge.yellow { background: var(--warning); }
+        .sidebar-footer { padding: 14px; border-top: 1px solid rgba(255,255,255,0.06); }
+        .sidebar-user { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-radius: 10px; }
+        .user-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #10b981, #059669); display: flex; align-items: center; justify-content: center; font-size: 13px; color: #fff; font-weight: 700; flex-shrink: 0; }
+        .user-name { font-size: 13px; font-weight: 600; color: #e2e8f0; }
+        .user-role { font-size: 11px; color: #64748b; }
+
+        /* ══ MAIN ══ */
+        .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; }
+
+        /* TOPBAR */
+        .topbar { background: var(--card); border-bottom: 1px solid var(--border); padding: 0 28px; height: 60px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 50; }
+        .topbar-search { flex: 1; max-width: 320px; background: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; padding: 8px 14px; display: flex; align-items: center; gap: 8px; }
+        .topbar-search input { border: none; background: none; outline: none; font-size: 13px; color: var(--text); width: 100%; font-family: var(--font); }
+        .topbar-search input::placeholder { color: #94a3b8; }
+        .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+        .topbar-btn { width: 38px; height: 38px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--card); display: flex; align-items: center; justify-content: center; color: var(--muted); cursor: pointer; font-size: 14px; position: relative; }
+        .notif-dot { position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); border: 1.5px solid white; }
+        .topbar-avatar { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), #818cf8); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+        .btn-topbar { display: flex; align-items: center; gap: 7px; padding: 8px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; font-family: var(--font); text-decoration: none; }
+        .btn-primary-top { background: var(--accent); color: #fff; }
+        .btn-primary-top:hover { background: #4f46e5; color: #fff; }
+
+        /* ══ CONTENT ══ */
+        .content { padding: 24px 28px; flex: 1; }
+
+        /* Page header */
+        .page-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; }
+        .page-title { font-size: 20px; font-weight: 800; }
+        .page-date { font-size: 13px; color: var(--muted); margin-top: 3px; display: flex; align-items: center; gap: 6px; }
+
+        /* Stat strip */
+        .stat-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+        .stat-chip { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; display: flex; align-items: center; gap: 14px; }
+        .chip-icon { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+        .chip-val { font-size: 22px; font-weight: 800; line-height: 1; }
+        .chip-lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+        .c-blue { background: #eff6ff; color: #3b82f6; }
+        .c-yellow { background: #fef3c7; color: #d97706; }
+        .c-indigo { background: #eef2ff; color: #6366f1; }
+        .c-green { background: #f0fdf4; color: #10b981; }
+
+        /* Filter bar */
+        .filter-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+        .filter-tabs { display: flex; background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+        .filter-tab { padding: 8px 18px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; background: none; font-family: var(--font); color: var(--muted); transition: all 0.15s; }
+        .filter-tab.active { background: var(--accent); color: #fff; }
+        .filter-tab:hover:not(.active) { background: #f1f5f9; }
+        .search-inline { flex: 1; max-width: 280px; background: var(--card); border: 1.5px solid var(--border); border-radius: 10px; padding: 8px 14px; display: flex; align-items: center; gap: 8px; }
+        .search-inline input { border: none; background: none; outline: none; font-size: 13px; width: 100%; font-family: var(--font); color: var(--text); }
+        .search-inline input::placeholder { color: #94a3b8; }
+
+        /* ══ APPOINTMENT LIST ══ */
+        .appt-list { display: flex; flex-direction: column; gap: 12px; }
+
+        .appt-card {
+            background: var(--card); border: 1.5px solid var(--border);
+            border-radius: 14px; padding: 0; overflow: hidden;
+            transition: box-shadow 0.2s, border-color 0.2s;
+        }
+        .appt-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.07); border-color: #c7d2fe; }
+        .appt-card.status-pending { border-left: 4px solid var(--warning); }
+        .appt-card.status-confirmed { border-left: 4px solid var(--accent); }
+        .appt-card.status-completed { border-left: 4px solid var(--success); }
+        .appt-card.status-cancelled { border-left: 4px solid var(--danger); opacity: 0.7; }
+
+        .appt-card-inner { display: flex; align-items: center; gap: 0; padding: 16px 20px; }
+
+        /* Time column */
+        .appt-time-col { width: 80px; flex-shrink: 0; text-align: center; padding-right: 20px; border-right: 1px solid var(--border); }
+        .appt-time { font-size: 16px; font-weight: 800; color: var(--text); }
+        .appt-duration { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+        /* Patient info */
+        .appt-patient { display: flex; align-items: center; gap: 12px; flex: 1; padding: 0 20px; }
+        .appt-avatar { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; color: #fff; flex-shrink: 0; }
+        .grad-0 { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
+        .grad-1 { background: linear-gradient(135deg, #f97316, #ef4444); }
+        .grad-2 { background: linear-gradient(135deg, #10b981, #059669); }
+        .grad-3 { background: linear-gradient(135deg, #06b6d4, #0891b2); }
+        .btn-examine { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; box-shadow: 0 2px 8px rgba(99,102,241,0.3); }
+        .btn-examine:hover { background: linear-gradient(135deg, #4f46e5, #7c3aed); box-shadow: 0 4px 14px rgba(99,102,241,0.45); }
+        .appt-patient-name { font-size: 14px; font-weight: 700; color: var(--text); }
+        .appt-patient-name:hover { color: var(--accent); text-decoration: underline !important; }
+        .appt-patient-meta { font-size: 12px; color: var(--muted); margin-top: 2px; display: flex; gap: 10px; }
+        .appt-patient-meta span { display: flex; align-items: center; gap: 4px; }
+
+        /* Reason */
+        .appt-reason-col { flex: 1; padding: 0 20px; border-left: 1px solid var(--border); }
+        .appt-reason-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+        .appt-reason-val { font-size: 13px; color: var(--text); margin-top: 3px; font-weight: 500; }
+        .appt-type-badge { display: inline-flex; align-items: center; gap: 5px; margin-top: 5px; font-size: 11.5px; color: var(--muted); background: var(--bg); border-radius: 6px; padding: 2px 8px; }
+
+        /* Status */
+        .appt-status-col { width: 120px; flex-shrink: 0; padding: 0 20px; border-left: 1px solid var(--border); }
+        .status-badge { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; }
+        .status-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; }
+        .s-pending { background: #fef3c7; color: #d97706; }
+        .s-pending::before { background: #d97706; }
+        .s-confirmed { background: #e0e7ff; color: #4338ca; }
+        .s-confirmed::before { background: #4338ca; }
+        .s-completed { background: #d1fae5; color: #059669; }
+        .s-completed::before { background: #059669; }
+        .s-cancelled { background: #fee2e2; color: #dc2626; }
+        .s-cancelled::before { background: #dc2626; }
+
+        /* Actions */
+        .appt-actions-col { flex-shrink: 0; padding-left: 20px; border-left: 1px solid var(--border); display: flex; gap: 8px; align-items: center; }
+        .btn-action { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; border: none; font-family: var(--font); transition: all 0.15s; white-space: nowrap; }
+        .btn-detail { background: var(--bg); color: var(--text); border: 1.5px solid var(--border); }
+        .btn-detail:hover { border-color: var(--accent); color: var(--accent); }
+        .btn-done { background: var(--success); color: #fff; }
+        .btn-done:hover { background: #059669; }
+        .btn-confirm { background: var(--accent); color: #fff; }
+        .btn-confirm:hover { background: #4f46e5; }
+        .btn-cancel { background: var(--bg); color: var(--danger); border: 1.5px solid #fecaca; }
+        .btn-cancel:hover { background: #fee2e2; }
+        .btn-icon { width: 34px; height: 34px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--bg); color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+        .btn-icon:hover { border-color: var(--accent); color: var(--accent); }
+
+        /* Empty state */
+        .empty-state { text-align: center; padding: 80px 20px; color: var(--muted); }
+        .empty-state i { font-size: 48px; margin-bottom: 16px; display: block; opacity: 0.4; }
+        .empty-state h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+
+        /* ══ DETAIL MODAL ══ */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.5); z-index: 200; display: none; align-items: center; justify-content: center; backdrop-filter: blur(3px); }
+        .modal-overlay.open { display: flex; }
+        .modal { background: var(--card); border-radius: 18px; width: 520px; max-width: 95vw; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.2); animation: slideUp 0.25s ease; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .modal-header { padding: 22px 24px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+        .modal-title { font-size: 17px; font-weight: 800; }
+        .modal-close { width: 32px; height: 32px; border-radius: 8px; border: none; background: var(--bg); color: var(--muted); cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+        .modal-close:hover { background: #fee2e2; color: var(--danger); }
+        .modal-body { padding: 20px 24px; }
+        .modal-patient { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+        .modal-avatar { width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: #fff; flex-shrink: 0; }
+        .modal-patient-name { font-size: 17px; font-weight: 700; }
+        .modal-patient-sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
+        .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+        .modal-field-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+        .modal-field-val { font-size: 13.5px; font-weight: 600; color: var(--text); }
+        .modal-reason-box { background: var(--bg); border-radius: 10px; padding: 14px; margin-bottom: 16px; }
+        .modal-notes-box { background: #fef9ec; border: 1px solid #fde68a; border-radius: 10px; padding: 14px; margin-bottom: 20px; }
+        .modal-footer { display: flex; gap: 10px; padding-top: 16px; border-top: 1px solid var(--border); }
+        .modal-footer .btn-action { flex: 1; justify-content: center; padding: 10px; }
+
+        /* ══ TOAST ══ */
+        .toast-wrap { position: fixed; bottom: 24px; right: 24px; z-index: 999; display: flex; flex-direction: column; gap: 10px; }
+        .toast { background: #1e293b; color: #fff; padding: 12px 20px; border-radius: 10px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.2); animation: toastIn 0.3s ease; min-width: 260px; }
+        .toast.success { border-left: 4px solid var(--success); }
+        .toast.error { border-left: 4px solid var(--danger); }
+        .toast.info { border-left: 4px solid var(--accent); }
+        @keyframes toastIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+    </style>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══ -->
+<aside class="sidebar">
+    <div class="sidebar-logo">
+        <div class="logo-icon">✚</div>
+        <div class="logo-text">Pre<span>clinic</span></div>
+    </div>
+    <div class="sidebar-clinic">
+        <div class="clinic-avatar">TC</div>
+        <div><div class="clinic-name">Trustcare Clinic</div><div class="clinic-loc">Las Vegas</div></div>
+    </div>
+    <nav class="sidebar-nav">
+        <div class="nav-label">Main Menu</div>
+        <a href="/doctor-dashboard" class="nav-item"><i class="fas fa-th-large"></i> Tổng quan <i class="fas fa-chevron-right" style="margin-left:auto;font-size:10px;opacity:0.4;"></i></a>
+        <a href="/today-appointments" class="nav-item active"><i class="fas fa-calendar-check"></i> Lịch khám hôm nay <span class="nav-badge yellow" th:text="${pendingCount ?: 0}">0</span></a>
+        <a href="/follow-up" class="nav-item"><i class="fas fa-history"></i> Lịch tái khám <i class="fas fa-chevron-right" style="margin-left:auto;font-size:10px;opacity:0.4;"></i></a>
+        <a href="/appointments" class="nav-item"><i class="fas fa-bell"></i> Yêu cầu xác nhận <span class="nav-badge" th:text="${pendingCount ?: 0}">0</span></a>
+        <a href="/medical-records" class="nav-item"><i class="fas fa-file-medical-alt"></i> Ghi chú / kết quả khám <i class="fas fa-chevron-right" style="margin-left:auto;font-size:10px;opacity:0.4;"></i></a>
+        <a href="/prescriptions" class="nav-item"><i class="fas fa-pills"></i> Quản lý kê thuốc <i class="fas fa-chevron-right" style="margin-left:auto;font-size:10px;opacity:0.4;"></i></a>
+        <a href="#" class="nav-item"><i class="fas fa-question-circle"></i> Hỗ trợ <i class="fas fa-chevron-right" style="margin-left:auto;font-size:10px;opacity:0.4;"></i></a>
+    </nav>
+    <div class="sidebar-footer">
+        <div class="sidebar-user">
+            <div class="user-avatar">BS</div>
+            <div><div class="user-name">Bác sĩ</div><div class="user-role">Doctor</div></div>
+            <i class="fas fa-ellipsis-v" style="margin-left:auto;color:#475569;font-size:12px;"></i>
+        </div>
+    </div>
+</aside>
+
+<!-- ══ MAIN ══ -->
+<div class="main">
+    <!-- TOPBAR -->
+    <div class="topbar">
+        <div class="topbar-search">
+            <i class="fas fa-search" style="color:#94a3b8;font-size:13px;"></i>
+            <input type="text" placeholder="Tìm kiếm bệnh nhân..." id="globalSearch"/>
+        </div>
+        <div class="topbar-right">
+            <div class="topbar-btn"><i class="fas fa-calendar"></i></div>
+            <div class="topbar-btn"><i class="fas fa-cog"></i></div>
+            <div class="topbar-btn"><i class="fas fa-bell"></i><span class="notif-dot"></span></div>
+            <div class="topbar-avatar">BS</div>
+        </div>
+        <a href="/book-appointment" class="btn-topbar btn-primary-top" style="margin-left:12px;">
+            <i class="fas fa-plus"></i> New Appointment
+        </a>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+        <!-- Page header -->
+        <div class="page-header">
+            <div>
+                <div class="page-title">Lịch khám hôm nay</div>
+                <div class="page-date">
+                    <i class="fas fa-calendar-alt" style="color:var(--accent);"></i>
+                    <span th:text="${today}">2025-01-01</span>
+                </div>
+            </div>
+            <a href="/book-appointment" class="btn-action btn-confirm" style="text-decoration:none;">
+                <i class="fas fa-plus"></i> Đặt lịch mới
+            </a>
+        </div>
+
+        <!-- Stat strip -->
+        <div class="stat-strip">
+            <div class="stat-chip">
+                <div class="chip-icon c-blue"><i class="fas fa-calendar-day"></i></div>
+                <div><div class="chip-val" th:text="${totalToday ?: 0}">0</div><div class="chip-lbl">Tổng hôm nay</div></div>
+            </div>
+            <div class="stat-chip">
+                <div class="chip-icon c-yellow"><i class="fas fa-hourglass-half"></i></div>
+                <div><div class="chip-val" th:text="${pendingCount ?: 0}">0</div><div class="chip-lbl">Chờ xác nhận</div></div>
+            </div>
+            <div class="stat-chip">
+                <div class="chip-icon c-indigo"><i class="fas fa-check-circle"></i></div>
+                <div><div class="chip-val" th:text="${confirmedCount ?: 0}">0</div><div class="chip-lbl">Đã xác nhận</div></div>
+            </div>
+            <div class="stat-chip">
+                <div class="chip-icon c-green"><i class="fas fa-user-check"></i></div>
+                <div><div class="chip-val" th:text="${completedCount ?: 0}">0</div><div class="chip-lbl">Đã khám xong</div></div>
+            </div>
+        </div>
+
+        <!-- Filter bar -->
+        <div class="filter-bar">
+            <div class="filter-tabs">
+                <button class="filter-tab active" onclick="filterStatus('all', this)">Tất cả</button>
+                <button class="filter-tab" onclick="filterStatus('Pending', this)">Chờ xác nhận</button>
+                <button class="filter-tab" onclick="filterStatus('Confirmed', this)">Đã xác nhận</button>
+                <button class="filter-tab" onclick="filterStatus('Completed', this)">Đã khám</button>
+                <button class="filter-tab" onclick="filterStatus('Cancelled', this)">Đã huỷ</button>
+            </div>
+            <div class="search-inline">
+                <i class="fas fa-search" style="color:#94a3b8;font-size:12px;"></i>
+                <input type="text" placeholder="Tìm tên bệnh nhân..." id="searchBox" oninput="searchPatient(this.value)"/>
+            </div>
+        </div>
+
+        <!-- Appointment list -->
+        <div class="appt-list" id="apptList">
+
+            <!-- Empty state -->
+            <div class="empty-state" th:if="${appointments == null or #lists.isEmpty(appointments)}">
+                <i class="fas fa-calendar-times"></i>
+                <h3>Không có lịch khám hôm nay</h3>
+                <p>Chưa có bệnh nhân nào đặt lịch cho hôm nay.</p>
+            </div>
+
+            <!-- Appointment cards từ DB -->
+            <div th:each="appt, iter : ${appointments}"
+                 class="appt-card"
+                 th:classappend="'status-' + ${#strings.toLowerCase(appt.status)}"
+                 th:attr="data-status=${appt.status},
+                          data-name=${appt.patient != null ? appt.patient.firstName + ' ' + appt.patient.lastName : ''},
+                          data-id=${appt.id}">
+                <div class="appt-card-inner">
+
+                    <!-- Giờ khám -->
+                    <div class="appt-time-col">
+                        <div class="appt-time" th:text="${appt.appointmentTime ?: '--:--'}">08:00</div>
+                        <div class="appt-duration">30 phút</div>
+                    </div>
+
+                    <!-- Bệnh nhân -->
+                    <div class="appt-patient">
+                        <div class="appt-avatar"
+                             th:classappend="${iter.index % 4 == 0 ? 'grad-0' : (iter.index % 4 == 1 ? 'grad-1' : (iter.index % 4 == 2 ? 'grad-2' : 'grad-3'))}"
+                             th:text="${appt.patient != null ? #strings.substring(appt.patient.firstName,0,1) : 'P'}">P</div>
+                        <div>
+                            <a th:href="${appt.patient != null ? '/patient-detail?id=' + appt.patient.id : '#'}"
+                               class="appt-patient-name"
+                               style="text-decoration:none;color:inherit;cursor:pointer;"
+                               title="Xem thông tin bệnh nhân"
+                               th:text="${appt.patient != null ? appt.patient.firstName + ' ' + appt.patient.lastName : 'N/A'}">Tên bệnh nhân</a>
+                            <div class="appt-patient-meta">
+                                <span><i class="fas fa-phone" style="font-size:10px;"></i>
+                                    <span th:text="${appt.patient != null ? appt.patient.phone : 'N/A'}">N/A</span>
+                                </span>
+                                <span><i class="fas fa-tint" style="font-size:10px;"></i>
+                                    <span th:text="${appt.patient != null ? appt.patient.bloodGroup : ''}"></span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lý do -->
+                    <div class="appt-reason-col">
+                        <div class="appt-reason-label">Lý do khám</div>
+                        <div class="appt-reason-val" th:text="${appt.reason ?: 'Không ghi rõ'}">General Visit</div>
+                        <div class="appt-type-badge">
+                            <i class="fas fa-clinic-medical" style="font-size:10px;"></i> In-Person
+                        </div>
+                    </div>
+
+                    <!-- Trạng thái -->
+                    <div class="appt-status-col">
+                        <span th:classappend="${appt.status == 'Pending' ? 's-pending' : (appt.status == 'Confirmed' ? 's-confirmed' : (appt.status == 'Completed' ? 's-completed' : 's-cancelled'))}"
+                              class="status-badge"
+                              th:text="${appt.status == 'Pending' ? 'Chờ xác nhận' : (appt.status == 'Confirmed' ? 'Đã xác nhận' : (appt.status == 'Completed' ? 'Đã khám' : 'Đã huỷ'))}">
+                        </span>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="appt-actions-col">
+                        <!-- Khám bệnh (nút chính) – hiện khi Confirmed -->
+                        <a th:if="${appt.status == 'Confirmed'}"
+                           th:href="@{/doctor/examine(appointmentId=${appt.id})}"
+                           class="btn-action btn-examine">
+                            <i class="fas fa-stethoscope"></i> Khám bệnh
+                        </a>
+
+                        <!-- Xem chi tiết -->
+                        <button class="btn-action btn-detail"
+                                th:onclick="'openDetail(' + ${appt.id} + ')'">
+                            <i class="fas fa-eye"></i> Chi tiết
+                        </button>
+
+                        <!-- Xác nhận (chỉ hiện khi Pending) -->
+                        <button th:if="${appt.status == 'Pending'}"
+                                class="btn-action btn-confirm"
+                                th:onclick="'confirmAppt(' + ${appt.id} + ', this)'">
+                            <i class="fas fa-check"></i> Xác nhận
+                        </button>
+
+                        <!-- Huỷ (không hiện khi đã Completed/Cancelled) -->
+                        <button th:if="${appt.status != 'Completed' and appt.status != 'Cancelled'}"
+                                class="btn-action btn-cancel"
+                                th:onclick="'cancelAppt(' + ${appt.id} + ', this)'">
+                            <i class="fas fa-times"></i> Huỷ
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+            <!-- /each -->
+
+        </div>
+        <!-- /appt-list -->
+    </div>
+</div>
+
+<!-- ══ MODAL CHI TIẾT ══ -->
+<div class="modal-overlay" id="detailModal">
+    <div class="modal">
+        <div class="modal-header">
+            <div class="modal-title">Chi tiết lịch hẹn</div>
+            <button class="modal-close" onclick="closeModal()">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="modal-patient">
+                <div class="modal-avatar" id="modalAvatar" style="background:linear-gradient(135deg,#6366f1,#8b5cf6)">P</div>
+                <div>
+                    <div class="modal-patient-name" id="modalName">--</div>
+                    <div class="modal-patient-sub" id="modalSub">--</div>
+                </div>
+                <span class="status-badge" id="modalStatus" style="margin-left:auto;">--</span>
+            </div>
+            <div class="modal-grid">
+                <div><div class="modal-field-label">📅 Ngày khám</div><div class="modal-field-val" id="modalDate">--</div></div>
+                <div><div class="modal-field-label">⏰ Giờ khám</div><div class="modal-field-val" id="modalTime">--</div></div>
+                <div><div class="modal-field-label">👨‍⚕️ Bác sĩ</div><div class="modal-field-val" id="modalDoctor">--</div></div>
+                <div><div class="modal-field-label">🏥 Chuyên khoa</div><div class="modal-field-val" id="modalDept">--</div></div>
+                <div><div class="modal-field-label">📞 Điện thoại</div><div class="modal-field-val" id="modalPhone">--</div></div>
+                <div><div class="modal-field-label">🩸 Nhóm máu</div><div class="modal-field-val" id="modalBlood">--</div></div>
+            </div>
+            <div class="modal-reason-box">
+                <div class="modal-field-label" style="margin-bottom:6px;">📝 Lý do khám</div>
+                <div id="modalReason" style="font-size:14px;color:var(--text);">--</div>
+            </div>
+            <div class="modal-notes-box" id="modalNotesBox">
+                <div class="modal-field-label" style="margin-bottom:6px;">🗒 Ghi chú</div>
+                <div id="modalNotes" style="font-size:13px;color:var(--text);">--</div>
+            </div>
+            <div class="modal-footer" id="modalFooter"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ══ TOAST ══ -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+    // ── Data từ Thymeleaf → JS ──
+    const appointments = /*[[${appointments}]]*/ [];
+
+    // ── Filter theo status ──
+    function filterStatus(status, btn) {
+        document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.appt-card').forEach(card => {
+            const s = card.dataset.status;
+            card.style.display = (status === 'all' || s === status) ? '' : 'none';
+        });
+    }
+
+    // ── Search bệnh nhân ──
+    function searchPatient(val) {
+        const q = val.toLowerCase();
+        document.querySelectorAll('.appt-card').forEach(card => {
+            const name = (card.dataset.name || '').toLowerCase();
+            card.style.display = name.includes(q) ? '' : 'none';
+        });
+    }
+
+    // ── API call helper ──
+    function callApi(url, method, onSuccess) {
+        fetch(url, { method })
+            .then(r => {
+                if (!r.ok) throw new Error('Không thể thực hiện');
+                return r.json();
+            })
+            .then(data => onSuccess(data))
+            .catch(err => showToast('❌ ' + err.message, 'error'));
+    }
+
+    // ── Xác nhận lịch (Pending → Confirmed) ──
+    function confirmAppt(id, btn) {
+        if (!confirm('Xác nhận lịch hẹn này?')) return;
+        callApi(`/appointments/${id}/confirm`, 'PATCH', () => {
+            updateCard(id, 'Confirmed');
+            showToast('✅ Đã xác nhận lịch hẹn', 'success');
+        });
+    }
+
+    // ── Hoàn thành (Confirmed → Completed) ──
+    function completeAppt(id, btn) {
+        if (!confirm('Xác nhận bệnh nhân đã khám xong?')) return;
+        callApi(`/appointments/${id}/complete`, 'PATCH', () => {
+            updateCard(id, 'Completed');
+            showToast('✅ Đã đánh dấu hoàn thành', 'success');
+        });
+    }
+
+    // ── Huỷ lịch ──
+    function cancelAppt(id, btn) {
+        if (!confirm('Bạn có chắc muốn huỷ lịch hẹn này không?')) return;
+        callApi(`/appointments/${id}/cancel`, 'PATCH', () => {
+            updateCard(id, 'Cancelled');
+            showToast('🗑 Đã huỷ lịch hẹn', 'info');
+        });
+    }
+
+    // ── Cập nhật card UI sau khi đổi trạng thái ──
+    function updateCard(id, newStatus) {
+        const card = document.querySelector(`.appt-card[data-id="${id}"]`);
+        if (!card) { location.reload(); return; }
+
+        // Cập nhật class border
+        card.className = `appt-card status-${newStatus.toLowerCase()}`;
+        card.dataset.status = newStatus;
+
+        // Cập nhật status badge
+        const statusMap = {
+            'Pending':   ['s-pending',   'Chờ xác nhận'],
+            'Confirmed': ['s-confirmed', 'Đã xác nhận'],
+            'Completed': ['s-completed', 'Đã khám'],
+            'Cancelled': ['s-cancelled', 'Đã huỷ']
+        };
+        const badge = card.querySelector('.status-badge');
+        if (badge) {
+            badge.className = 'status-badge ' + statusMap[newStatus][0];
+            badge.textContent = statusMap[newStatus][1];
+        }
+
+        // Cập nhật buttons
+        const actionsCol = card.querySelector('.appt-actions-col');
+        if (actionsCol) {
+            const existingBtns = actionsCol.querySelectorAll('.btn-action:not(.btn-detail)');
+            existingBtns.forEach(b => b.remove());
+
+            if (newStatus === 'Pending') {
+                actionsCol.innerHTML += `<button class="btn-action btn-confirm" onclick="confirmAppt(${id}, this)"><i class="fas fa-check"></i> Xác nhận</button>`;
+                actionsCol.innerHTML += `<button class="btn-action btn-cancel" onclick="cancelAppt(${id}, this)"><i class="fas fa-times"></i> Huỷ</button>`;
+            } else if (newStatus === 'Confirmed') {
+                actionsCol.innerHTML += `<button class="btn-action btn-done" onclick="completeAppt(${id}, this)"><i class="fas fa-user-check"></i> Đã khám</button>`;
+                actionsCol.innerHTML += `<button class="btn-action btn-cancel" onclick="cancelAppt(${id}, this)"><i class="fas fa-times"></i> Huỷ</button>`;
+            }
+        }
+
+        // Cập nhật stat chips
+        updateStatChips();
+    }
+
+    // ── Cập nhật các chip số đếm ──
+    function updateStatChips() {
+        const cards = document.querySelectorAll('.appt-card');
+        let total = 0, pending = 0, confirmed = 0, completed = 0;
+        cards.forEach(c => {
+            total++;
+            const s = c.dataset.status;
+            if (s === 'Pending') pending++;
+            else if (s === 'Confirmed') confirmed++;
+            else if (s === 'Completed') completed++;
+        });
+        const chips = document.querySelectorAll('.chip-val');
+        if (chips[0]) chips[0].textContent = total;
+        if (chips[1]) chips[1].textContent = pending;
+        if (chips[2]) chips[2].textContent = confirmed;
+        if (chips[3]) chips[3].textContent = completed;
+    }
+
+    // ── Mở modal chi tiết ──
+    function openDetail(id) {
+        fetch(`/appointments/detail/${id}`)
+            .then(r => r.json())
+            .then(data => {
+                const a = data;
+                const initials = a.patientName ? a.patientName.charAt(0) : 'P';
+                document.getElementById('modalAvatar').textContent = initials;
+                document.getElementById('modalName').textContent = a.patientName || 'N/A';
+                document.getElementById('modalSub').textContent = (a.patientPhone || '') + (a.patientEmail ? ' · ' + a.patientEmail : '');
+                document.getElementById('modalDate').textContent = a.appointmentDate || '--';
+                document.getElementById('modalTime').textContent = a.appointmentTime || '--';
+                document.getElementById('modalDoctor').textContent = a.doctorName || '--';
+                document.getElementById('modalDept').textContent = a.department || '--';
+                document.getElementById('modalPhone').textContent = a.patientPhone || '--';
+                document.getElementById('modalBlood').textContent = a.patientBlood || '--';
+                document.getElementById('modalReason').textContent = a.reason || 'Không có';
+                document.getElementById('modalNotes').textContent = a.notes || 'Không có ghi chú';
+
+                const statusMap = {
+                    'Pending':   ['s-pending',   'Chờ xác nhận'],
+                    'Confirmed': ['s-confirmed', 'Đã xác nhận'],
+                    'Completed': ['s-completed', 'Đã khám'],
+                    'Cancelled': ['s-cancelled', 'Đã huỷ']
+                };
+                const statusEl = document.getElementById('modalStatus');
+                const [cls, label] = statusMap[a.status] || ['s-pending','--'];
+                statusEl.className = 'status-badge ' + cls;
+                statusEl.textContent = label;
+
+                // Footer buttons
+                const footer = document.getElementById('modalFooter');
+                footer.innerHTML = '';
+                if (a.status === 'Pending') {
+                    footer.innerHTML += `<button class="btn-action btn-confirm" onclick="confirmAppt(${id},this);closeModal()"><i class="fas fa-check"></i> Xác nhận</button>`;
+                    footer.innerHTML += `<button class="btn-action btn-cancel" onclick="cancelAppt(${id},this);closeModal()"><i class="fas fa-times"></i> Huỷ lịch</button>`;
+                } else if (a.status === 'Confirmed') {
+                    footer.innerHTML += `<button class="btn-action btn-done" onclick="completeAppt(${id},this);closeModal()"><i class="fas fa-user-check"></i> Đánh dấu đã khám</button>`;
+                    footer.innerHTML += `<button class="btn-action btn-cancel" onclick="cancelAppt(${id},this);closeModal()"><i class="fas fa-times"></i> Huỷ lịch</button>`;
+                }
+
+                document.getElementById('detailModal').classList.add('open');
+            })
+            .catch(() => showToast('❌ Không thể tải chi tiết', 'error'));
+    }
+
+    function closeModal() {
+        document.getElementById('detailModal').classList.remove('open');
+    }
+    document.getElementById('detailModal').addEventListener('click', function(e) {
+        if (e.target === this) closeModal();
+    });
+
+    // ── Toast ──
+    function showToast(msg, type = 'info') {
+        const wrap = document.getElementById('toastWrap');
+        const t = document.createElement('div');
+        t.className = `toast ${type}`;
+        t.innerHTML = msg;
+        wrap.appendChild(t);
+        setTimeout(() => t.remove(), 3500);
+    }
+</script>
+</body>
+</html>

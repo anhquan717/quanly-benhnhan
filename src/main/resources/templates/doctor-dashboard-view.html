@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Doctor Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --sidebar-bg: #0f172a;
+            --sidebar-w: 240px;
+            --accent: #6366f1;
+            --accent2: #22d3ee;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --muted: #64748b;
+            --font: 'Plus Jakarta Sans', sans-serif;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: var(--font); background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+        /* ══════════ SIDEBAR ══════════ */
+        .sidebar {
+            width: var(--sidebar-w);
+            background: var(--sidebar-bg);
+            display: flex; flex-direction: column;
+            position: fixed; top: 0; left: 0; height: 100vh;
+            z-index: 100; transition: width 0.3s;
+            overflow: hidden;
+        }
+        .sidebar-logo {
+            padding: 20px 20px 16px;
+            display: flex; align-items: center; gap: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.07);
+        }
+        .logo-icon {
+            width: 36px; height: 36px; border-radius: 10px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            display: flex; align-items: center; justify-content: center;
+            font-size: 16px; color: #fff; flex-shrink: 0;
+        }
+        .logo-text { font-size: 16px; font-weight: 800; color: #fff; letter-spacing: -0.3px; }
+        .logo-text span { color: var(--accent2); }
+
+        .sidebar-clinic {
+            margin: 14px 14px 0;
+            background: rgba(255,255,255,0.06);
+            border-radius: 10px; padding: 10px 12px;
+            display: flex; align-items: center; gap: 10px; cursor: pointer;
+        }
+        .clinic-avatar {
+            width: 32px; height: 32px; border-radius: 8px;
+            background: linear-gradient(135deg, #6366f1, #818cf8);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px; color: #fff; font-weight: 700; flex-shrink: 0;
+        }
+        .clinic-name { font-size: 12.5px; font-weight: 600; color: #e2e8f0; }
+        .clinic-loc { font-size: 11px; color: #64748b; }
+        .clinic-arrow { margin-left: auto; color: #475569; font-size: 11px; }
+
+        .sidebar-nav { padding: 16px 0; flex: 1; overflow-y: auto; }
+        .nav-label {
+            font-size: 10px; font-weight: 700; color: #475569;
+            text-transform: uppercase; letter-spacing: 0.08em;
+            padding: 6px 20px 4px;
+        }
+        .nav-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 9px 20px; cursor: pointer; text-decoration: none;
+            color: #94a3b8; font-size: 13px; font-weight: 500;
+            border-left: 3px solid transparent;
+            transition: all 0.18s; position: relative;
+        }
+        .nav-item:hover { color: #e2e8f0; background: rgba(255,255,255,0.04); }
+        .nav-item.active {
+            color: #fff; background: rgba(99,102,241,0.15);
+            border-left-color: var(--accent);
+        }
+        .nav-item i { width: 16px; text-align: center; font-size: 13px; flex-shrink: 0; }
+        .nav-badge {
+            margin-left: auto; background: var(--danger);
+            color: #fff; font-size: 10px; font-weight: 700;
+            padding: 2px 7px; border-radius: 10px; min-width: 20px; text-align: center;
+        }
+        .nav-badge.yellow { background: var(--warning); }
+
+        .sidebar-footer {
+            padding: 14px; border-top: 1px solid rgba(255,255,255,0.06);
+        }
+        .sidebar-user {
+            display: flex; align-items: center; gap: 10px; padding: 8px 6px;
+            border-radius: 10px; cursor: pointer;
+        }
+        .sidebar-user:hover { background: rgba(255,255,255,0.05); }
+        .user-avatar {
+            width: 34px; height: 34px; border-radius: 50%;
+            background: linear-gradient(135deg, #10b981, #059669);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px; color: #fff; font-weight: 700; flex-shrink: 0;
+        }
+        .user-name { font-size: 13px; font-weight: 600; color: #e2e8f0; }
+        .user-role { font-size: 11px; color: #64748b; }
+
+        /* ══════════ MAIN ══════════ */
+        .main {
+            margin-left: var(--sidebar-w);
+            flex: 1; display: flex; flex-direction: column; min-height: 100vh;
+        }
+
+        /* TOP BAR */
+        .topbar {
+            background: var(--card); border-bottom: 1px solid var(--border);
+            padding: 0 28px; height: 60px;
+            display: flex; align-items: center; gap: 16px;
+            position: sticky; top: 0; z-index: 50;
+        }
+        .topbar-search {
+            flex: 1; max-width: 320px;
+            background: var(--bg); border: 1.5px solid var(--border);
+            border-radius: 10px; padding: 8px 14px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .topbar-search input {
+            border: none; background: none; outline: none;
+            font-size: 13px; color: var(--text); width: 100%;
+            font-family: var(--font);
+        }
+        .topbar-search input::placeholder { color: #94a3b8; }
+        .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+        .topbar-btn {
+            width: 38px; height: 38px; border-radius: 10px;
+            border: 1.5px solid var(--border); background: var(--card);
+            display: flex; align-items: center; justify-content: center;
+            color: var(--muted); cursor: pointer; font-size: 14px;
+            position: relative;
+        }
+        .topbar-btn:hover { border-color: var(--accent); color: var(--accent); }
+        .notif-dot {
+            position: absolute; top: 6px; right: 6px;
+            width: 7px; height: 7px; border-radius: 50%; background: var(--danger);
+            border: 1.5px solid white;
+        }
+        .topbar-avatar {
+            width: 38px; height: 38px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), #818cf8);
+            display: flex; align-items: center; justify-content: center;
+            color: #fff; font-weight: 700; font-size: 14px; cursor: pointer;
+        }
+        .btn-topbar-action {
+            display: flex; align-items: center; gap: 7px;
+            padding: 8px 16px; border-radius: 10px; font-size: 13px;
+            font-weight: 600; cursor: pointer; border: none; font-family: var(--font);
+            text-decoration: none;
+        }
+        .btn-primary-action { background: var(--accent); color: #fff; }
+        .btn-primary-action:hover { background: #4f46e5; color: #fff; }
+        .btn-outline-action { background: var(--card); color: var(--text); border: 1.5px solid var(--border); }
+        .btn-outline-action:hover { border-color: var(--accent); color: var(--accent); }
+
+        /* ══════════ CONTENT ══════════ */
+        .content { padding: 24px 28px; flex: 1; }
+        .page-title-row {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        .page-title { font-size: 20px; font-weight: 800; color: var(--text); }
+        .page-subtitle { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+        /* ══════════ STAT CARDS ══════════ */
+        .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+        .stat-card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 14px; padding: 20px;
+            overflow: hidden;  /* ← THÊM DÒNG NÀY */
+        }
+        .stat-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
+        .stat-label { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+        .stat-value { font-size: 28px; font-weight: 800; color: var(--text); line-height: 1; margin: 6px 0; }
+        .stat-badge {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 700;
+        }
+        .badge-up { background: #d1fae5; color: #059669; }
+        .badge-down { background: #fee2e2; color: #dc2626; }
+        .stat-icon {
+            width: 40px; height: 40px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 16px;
+        }
+        .icon-blue { background: #eff6ff; color: #3b82f6; }
+        .icon-orange { background: #fff7ed; color: #f97316; }
+        .icon-green { background: #f0fdf4; color: #10b981; }
+        .icon-purple { background: #f5f3ff; color: #8b5cf6; }
+        .icon-red { background: #fef2f2; color: #ef4444; }
+        .icon-cyan { background: #ecfeff; color: #06b6d4; }
+        .stat-sparkline { height: 36px; margin-top: 8px; max-height: 36px; display: block; }
+        .stat-footer { font-size: 11.5px; color: var(--muted); margin-top: 8px; }
+        .stat-footer b { color: var(--success); }
+
+        /* ══════════ MID ROW ══════════ */
+        .mid-row { display: grid; grid-template-columns: 340px 1fr; gap: 16px; margin-bottom: 20px; }
+
+        /* Upcoming card */
+        .card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 14px; padding: 20px;
+        }
+        .card-header {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        .card-title { font-size: 15px; font-weight: 700; color: var(--text); }
+        .card-filter {
+            display: flex; align-items: center; gap: 6px;
+            border: 1.5px solid var(--border); border-radius: 8px;
+            padding: 5px 12px; font-size: 12px; color: var(--muted);
+            cursor: pointer; background: var(--bg);
+        }
+
+        .upcoming-appt {
+            border: 1.5px solid var(--border); border-radius: 12px; padding: 14px;
+        }
+        .appt-patient { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+        .appt-avatar {
+            width: 40px; height: 40px; border-radius: 50%;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            display: flex; align-items: center; justify-content: center;
+            color: #fff; font-weight: 700; font-size: 14px; flex-shrink: 0;
+        }
+        .appt-name { font-size: 14px; font-weight: 700; color: var(--text); }
+        .appt-id { font-size: 11.5px; color: var(--muted); }
+        .appt-type { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+        .appt-meta { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
+        .appt-meta-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
+        .appt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+        .appt-field-label { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+        .appt-field-value { font-size: 12.5px; font-weight: 600; color: var(--text); }
+        .btn-start {
+            width: 100%; padding: 10px; background: var(--accent);
+            color: #fff; border: none; border-radius: 8px;
+            font-size: 13px; font-weight: 700; cursor: pointer;
+            font-family: var(--font); margin-bottom: 8px;
+        }
+        .btn-start:hover { background: #4f46e5; }
+        .appt-actions { display: flex; gap: 8px; }
+        .btn-chat {
+            flex: 1; padding: 8px; background: var(--text);
+            color: #fff; border: none; border-radius: 8px;
+            font-size: 12px; font-weight: 600; cursor: pointer;
+            font-family: var(--font); display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .btn-video {
+            flex: 1; padding: 8px; background: var(--bg);
+            color: var(--text); border: 1.5px solid var(--border); border-radius: 8px;
+            font-size: 12px; font-weight: 600; cursor: pointer;
+            font-family: var(--font); display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+
+        /* Chart card */
+        .chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+        .chart-wrap { height: 220px; position: relative; margin-top: 12px; }
+
+        /* ══════════ MINI STATS ══════════ */
+        .mini-stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 20px; }
+        .mini-card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 12px; padding: 16px; text-align: center;
+        }
+        .mini-icon {
+            width: 38px; height: 38px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 15px; margin: 0 auto 8px;
+        }
+        .mini-val { font-size: 22px; font-weight: 800; color: var(--text); }
+        .mini-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+        .mini-trend { font-size: 11px; font-weight: 600; margin-top: 4px; }
+        .trend-up { color: var(--success); }
+        .trend-down { color: var(--danger); }
+
+        /* ══════════ TABLE ══════════ */
+        .table-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; margin-bottom: 20px; overflow: hidden; }
+        .table-header { padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
+        table { width: 100%; border-collapse: collapse; }
+        th { padding: 11px 16px; font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; text-align: left; background: #f8fafc; border-bottom: 1px solid var(--border); }
+        td { padding: 13px 16px; font-size: 13px; color: var(--text); border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #fafbff; }
+        .td-patient { display: flex; align-items: center; gap: 10px; }
+        .td-avatar {
+            width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px; font-weight: 700; color: #fff;
+        }
+        .td-name { font-weight: 600; font-size: 13.5px; }
+        .td-phone { font-size: 11.5px; color: var(--muted); }
+
+        .status-badge {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 4px 10px; border-radius: 6px;
+            font-size: 11.5px; font-weight: 700;
+        }
+        .status-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; }
+        .s-pending { background: #fef3c7; color: #d97706; }
+        .s-pending::before { background: #d97706; }
+        .s-confirmed { background: #dbeafe; color: #2563eb; }
+        .s-confirmed::before { background: #2563eb; }
+        .s-completed { background: #d1fae5; color: #059669; }
+        .s-completed::before { background: #059669; }
+        .s-cancelled { background: #fee2e2; color: #dc2626; }
+        .s-cancelled::before { background: #dc2626; }
+
+        .td-actions { display: flex; align-items: center; gap: 6px; }
+        .act-btn { width: 30px; height: 30px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--bg); color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+        .act-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+        /* ══════════ BOTTOM ROW ══════════ */
+        .bottom-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+
+        /* Availability */
+        .avail-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #f1f5f9; }
+        .avail-row:last-child { border-bottom: none; }
+        .avail-day { font-size: 13px; font-weight: 600; color: var(--text); width: 36px; }
+        .avail-time { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+        .avail-closed { color: var(--danger); font-size: 12.5px; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+        .btn-edit-avail {
+            width: 100%; margin-top: 14px; padding: 9px;
+            border: 1.5px solid var(--border); background: var(--bg);
+            border-radius: 8px; font-size: 13px; font-weight: 600;
+            color: var(--text); cursor: pointer; font-family: var(--font);
+        }
+        .btn-edit-avail:hover { border-color: var(--accent); color: var(--accent); }
+
+        /* Donut chart */
+        .donut-wrap { position: relative; height: 160px; display: flex; align-items: center; justify-content: center; margin: 12px 0; }
+        .donut-center { position: absolute; text-align: center; }
+        .donut-pct { font-size: 26px; font-weight: 800; color: var(--text); }
+        .donut-lbl { font-size: 11px; color: var(--muted); }
+        .donut-legend { display: flex; justify-content: center; gap: 16px; margin-top: 4px; }
+        .legend-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
+        .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+        .stat-numbers { display: flex; justify-content: space-around; margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px; }
+        .stat-n-val { font-size: 20px; font-weight: 800; color: var(--text); }
+        .stat-n-lbl { font-size: 11px; color: var(--muted); }
+
+        /* Top patients */
+        .top-patient-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #f1f5f9; }
+        .top-patient-row:last-child { border-bottom: none; }
+        .tp-avatar { width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; }
+        .tp-name { font-size: 13px; font-weight: 600; color: var(--text); }
+        .tp-phone { font-size: 11.5px; color: var(--muted); }
+        .tp-badge { margin-left: auto; background: #eff6ff; color: #3b82f6; border: 1.5px solid #bfdbfe; border-radius: 20px; padding: 3px 10px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+
+        /* FOOTER */
+        .footer { text-align: center; padding: 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); background: var(--card); }
+        .footer a { color: var(--accent); text-decoration: none; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+<!-- ══════════ SIDEBAR ══════════ -->
+<aside class="sidebar">
+    <div class="sidebar-logo">
+        <div class="logo-icon">✚</div>
+        <div class="logo-text">Pre<span>clinic</span></div>
+        <i class="fas fa-chevron-left" style="margin-left:auto;color:#475569;font-size:11px;cursor:pointer;"></i>
+    </div>
+
+    <div class="sidebar-clinic">
+        <div class="clinic-avatar">TC</div>
+        <div>
+            <div class="clinic-name">Trustcare Clinic</div>
+            <div class="clinic-loc">Las Vegas</div>
+        </div>
+        <i class="fas fa-arrows-alt-h clinic-arrow"></i>
+    </div>
+
+    <nav class="sidebar-nav">
+        <div class="nav-label">Main Menu</div>
+
+        <a href="/doctor-dashboard" class="nav-item active">
+            <i class="fas fa-th-large"></i> Tổng quan
+            <i class="fas fa-chevron-right" style="margin-left:auto;font-size:10px;opacity:0.4;"></i>
+        </a>
+        <a href="/today-appointments" class="nav-item">
+            <i class="fas fa-calendar-check"></i> Lịch khám hôm nay
+            <span class="nav-badge yellow" th:text="${pendingCount ?: 3}">3</span>
+        </a>
+        <a href="/follow-up" class="nav-item">
+            <i class="fas fa-history"></i> Lịch tái khám
+            <i class="fas fa-chevron-right" style="margin-left:auto;font-size:10px;opacity:0.4;"></i>
+        </a>
+        <a href="/appointments" class="nav-item">
+            <i class="fas fa-bell"></i> Yêu cầu xác nhận
+            <span class="nav-badge" th:text="${pendingCount ?: 2}">2</span>
+        </a>
+        <a href="/medical-records" class="nav-item">
+            <i class="fas fa-file-medical-alt"></i> Ghi chú / kết quả khám
+            <i class="fas fa-chevron-right" style="margin-left:auto;font-size:10px;opacity:0.4;"></i>
+        </a>
+        <a href="/prescriptions" class="nav-item">
+            <i class="fas fa-pills"></i> Quản lý kê thuốc
+            <i class="fas fa-chevron-right" style="margin-left:auto;font-size:10px;opacity:0.4;"></i>
+        </a>
+        <a href="/edit-doctor" class="nav-item">
+            <i class="fas fa-user-edit"></i> Thông tin cá nhân
+            <i class="fas fa-chevron-right" style="margin-left:auto;font-size:10px;opacity:0.4;"></i>
+        </a>
+        <a href="#" class="nav-item">
+            <i class="fas fa-question-circle"></i> Hỗ trợ
+            <i class="fas fa-chevron-right" style="margin-left:auto;font-size:10px;opacity:0.4;"></i>
+        </a>
+    </nav>
+
+    <div class="sidebar-footer">
+        <div class="sidebar-user">
+            <div class="user-avatar">BS</div>
+            <div>
+                <div class="user-name">Bác sĩ</div>
+                <div class="user-role">Doctor</div>
+            </div>
+            <i class="fas fa-ellipsis-v" style="margin-left:auto;color:#475569;font-size:12px;"></i>
+        </div>
+    </div>
+</aside>
+
+<!-- ══════════ MAIN ══════════ -->
+<div class="main">
+
+    <!-- TOP BAR -->
+    <div class="topbar">
+        <div class="topbar-search">
+            <i class="fas fa-search" style="color:#94a3b8;font-size:13px;"></i>
+            <input type="text" placeholder="Tìm kiếm..."/>
+            <kbd style="font-size:10px;color:#94a3b8;background:#e2e8f0;padding:2px 6px;border-radius:4px;">⌘K</kbd>
+        </div>
+        <div class="topbar-right">
+            <div class="topbar-btn"><i class="fas fa-calendar"></i></div>
+            <div class="topbar-btn"><i class="fas fa-cog"></i></div>
+            <div class="topbar-btn">
+                <i class="fas fa-bell"></i>
+                <span class="notif-dot"></span>
+            </div>
+            <div class="topbar-avatar">BS</div>
+        </div>
+        <a href="/book-appointment" class="btn-topbar-action btn-primary-action" style="margin-left:12px;">
+            <i class="fas fa-plus"></i> New Appointment
+        </a>
+        <a href="#" class="btn-topbar-action btn-outline-action">
+            <i class="fas fa-calendar-alt"></i> Schedule Availability
+        </a>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+        <!-- Page Title -->
+        <div class="page-title-row">
+            <div>
+                <div class="page-title">Xin chào Bác sĩ</div>
+                <div class="page-subtitle">Chào mừng trở lại! Đây là tổng quan hoạt động của bạn.</div>
+            </div>
+        </div>
+
+        <!-- ── STAT CARDS ── -->
+        <div class="stats-row">
+            <!-- Total Appointments -->
+            <div class="stat-card">
+                <div class="stat-top">
+                    <div>
+                        <div class="stat-label">Tổng lịch khám</div>
+                        <div class="stat-value" th:text="${totalAppointments ?: 658}">658</div>
+                        <span class="stat-badge badge-up">+95%</span>
+                    </div>
+                    <div class="stat-icon icon-blue"><i class="fas fa-calendar-check"></i></div>
+                </div>
+                <canvas class="stat-sparkline" id="spark1"></canvas>
+                <div class="stat-footer"><b>+21% ↑</b> in last 7 Days</div>
+            </div>
+
+            <!-- Online Consultations -->
+            <div class="stat-card">
+                <div class="stat-top">
+                    <div>
+                        <div class="stat-label">Tư vấn trực tuyến</div>
+                        <div class="stat-value">125</div>
+                        <span class="stat-badge badge-down">-15%</span>
+                    </div>
+                    <div class="stat-icon icon-orange"><i class="fas fa-video"></i></div>
+                </div>
+                <canvas class="stat-sparkline" id="spark2"></canvas>
+                <div class="stat-footer" style="color:var(--danger)"><b style="color:var(--danger)">-21% ↓</b> in last 7 Days</div>
+            </div>
+
+            <!-- Cancelled -->
+            <div class="stat-card">
+                <div class="stat-top">
+                    <div>
+                        <div class="stat-label">Tổng lịch hủy</div>
+                        <div class="stat-value" th:text="${cancelledCount ?: 35}">35</div>
+                        <span class="stat-badge badge-up">+45%</span>
+                    </div>
+                    <div class="stat-icon icon-green"><i class="fas fa-times-circle"></i></div>
+                </div>
+                <canvas class="stat-sparkline" id="spark3"></canvas>
+                <div class="stat-footer"><b>+31% ↑</b> in last 7 Days</div>
+            </div>
+        </div>
+
+        <!-- ── MID ROW ── -->
+        <div class="mid-row">
+            <!-- Upcoming Appointment -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Cuộc hẹn sắp tới</div>
+                    <div class="card-filter">Today <i class="fas fa-chevron-down" style="font-size:10px;"></i></div>
+                </div>
+
+                <!-- Thật từ DB nếu có, fallback mock -->
+                <div class="upcoming-appt" th:if="${recentAppointments != null and !#lists.isEmpty(recentAppointments)}"
+                     th:with="appt=${recentAppointments[0]}">
+                    <div class="appt-patient">
+                        <div class="appt-avatar" th:text="${appt.patient != null ? #strings.substring(appt.patient.firstName,0,1) : 'P'}">P</div>
+                        <div>
+                            <div class="appt-name" th:text="${appt.patient != null ? appt.patient.firstName + ' ' + appt.patient.lastName : 'Bệnh nhân'}">Bệnh nhân</div>
+                            <div class="appt-id" th:text="'#AP' + appt.id">AP001</div>
+                        </div>
+                    </div>
+                    <div class="appt-type" th:text="${appt.reason ?: 'General Visit'}">General Visit</div>
+                    <div class="appt-meta">
+                        <div class="appt-meta-item"><i class="fas fa-calendar" style="font-size:11px;color:#6366f1;"></i> <span th:text="${appt.appointmentDate}">--</span></div>
+                        <div class="appt-meta-item"><i class="fas fa-clock" style="font-size:11px;color:#6366f1;"></i> <span th:text="${appt.appointmentTime}">--</span></div>
+                    </div>
+                    <div class="appt-grid">
+                        <div>
+                            <div class="appt-field-label">Department</div>
+                            <div class="appt-field-value" th:text="${appt.doctor != null ? appt.doctor.department : 'General'}">General</div>
+                        </div>
+                        <div>
+                            <div class="appt-field-label">Type</div>
+                            <div class="appt-field-value">In-Person</div>
+                        </div>
+                    </div>
+                    <button class="btn-start">Bắt đầu cuộc hẹn</button>
+                    <div class="appt-actions">
+                        <button class="btn-chat"><i class="fas fa-comment"></i> Chat Now</button>
+                        <button class="btn-video"><i class="fas fa-video"></i> Video Consultation</button>
+                    </div>
+                </div>
+
+                <!-- Mock fallback khi chưa có data -->
+                <div class="upcoming-appt" th:if="${recentAppointments == null or #lists.isEmpty(recentAppointments)}">
+                    <div class="appt-patient">
+                        <div class="appt-avatar">A</div>
+                        <div>
+                            <div class="appt-name">Andrew Billard</div>
+                            <div class="appt-id">#AP455698</div>
+                        </div>
+                    </div>
+                    <div class="appt-type">General Visit</div>
+                    <div class="appt-meta">
+                        <div class="appt-meta-item"><i class="fas fa-calendar" style="font-size:11px;color:#6366f1;"></i> Monday, 31 Mar 2025</div>
+                        <div class="appt-meta-item"><i class="fas fa-clock" style="font-size:11px;color:#6366f1;"></i> 06:30 PM</div>
+                    </div>
+                    <div class="appt-grid">
+                        <div><div class="appt-field-label">Department</div><div class="appt-field-value">Cardiology</div></div>
+                        <div><div class="appt-field-label">Type</div><div class="appt-field-value">Online Consultation</div></div>
+                    </div>
+                    <button class="btn-start">Start Appointment</button>
+                    <div class="appt-actions">
+                        <button class="btn-chat"><i class="fas fa-comment"></i> Chat Now</button>
+                        <button class="btn-video"><i class="fas fa-video"></i> Video Consultation</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chart -->
+            <div class="chart-card">
+                <div class="card-header">
+                    <div class="card-title">Lịch khám</div>
+                    <div class="card-filter">Monthly <i class="fas fa-chevron-down" style="font-size:10px;"></i></div>
+                </div>
+                <div class="chart-wrap">
+                    <canvas id="mainChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── MINI STATS ── -->
+        <div class="mini-stats">
+            <div class="mini-card">
+                <div class="mini-icon icon-blue"><i class="fas fa-user-injured"></i></div>
+                <div class="mini-val" th:text="${totalPatients ?: 658}">658</div>
+                <div class="mini-label">Total Patient</div>
+                <div class="mini-trend trend-up">+31% Last Week</div>
+            </div>
+            <div class="mini-card">
+                <div class="mini-icon icon-cyan"><i class="fas fa-video"></i></div>
+                <div class="mini-val">256</div>
+                <div class="mini-label">Video Consultation</div>
+                <div class="mini-trend trend-down">-21% Last Week</div>
+            </div>
+            <div class="mini-card">
+                <div class="mini-icon icon-green"><i class="fas fa-redo"></i></div>
+                <div class="mini-val">141</div>
+                <div class="mini-label">Rescheduled</div>
+                <div class="mini-trend trend-up">+64% Last Week</div>
+            </div>
+            <div class="mini-card">
+                <div class="mini-icon icon-purple"><i class="fas fa-clipboard-list"></i></div>
+                <div class="mini-val">524</div>
+                <div class="mini-label">Pre Visit Bookings</div>
+                <div class="mini-trend trend-up">+38% Last Week</div>
+            </div>
+            <div class="mini-card">
+                <div class="mini-icon icon-orange"><i class="fas fa-walking"></i></div>
+                <div class="mini-val">21</div>
+                <div class="mini-label">Walkin Bookings</div>
+                <div class="mini-trend trend-up">+95% Last Week</div>
+            </div>
+            <div class="mini-card">
+                <div class="mini-icon icon-red"><i class="fas fa-sync"></i></div>
+                <div class="mini-val">451</div>
+                <div class="mini-label">Follow Ups</div>
+                <div class="mini-trend trend-up">+76% Last Week</div>
+            </div>
+        </div>
+
+        <!-- ── RECENT APPOINTMENTS TABLE ── -->
+        <div class="table-card">
+            <div class="table-header">
+                <div class="card-title">Các cuộc bổ nhiệm gần đây</div>
+                <div class="card-filter">Weekly <i class="fas fa-chevron-down" style="font-size:10px;"></i></div>
+            </div>
+            <table>
+                <thead>
+                <tr>
+                    <th>Patient</th>
+                    <th>Date &amp; Time</th>
+                    <th>Mode</th>
+                    <th>Status</th>
+                    <th>Consultation Fees</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody th:if="${recentAppointments != null and !#lists.isEmpty(recentAppointments)}">
+                <tr th:each="appt, iter : ${recentAppointments}">
+                    <td>
+                        <div class="td-patient">
+                            <!-- SAU -->
+                            <div class="td-avatar"
+                                 th:style="${iter.index % 2 == 0 ? 'background: linear-gradient(135deg, #6366f1, #8b5cf6)' : 'background: linear-gradient(135deg, #10b981, #059669)'}"
+                                 th:text="${appt.patient != null ? #strings.substring(appt.patient.firstName,0,1) : 'P'}">P</div>
+                            <div>
+                                <div class="td-name" th:text="${appt.patient != null ? appt.patient.firstName + ' ' + appt.patient.lastName : 'N/A'}">N/A</div>
+                                <div class="td-phone" th:text="${appt.patient != null ? appt.patient.phone : ''}"></div>
+                            </div>
+                        </div>
+                    </td>
+                    <td th:text="${(appt.appointmentDate ?: '--') + ' - ' + (appt.appointmentTime ?: '--')}">--</td>
+                    <td>In-Person</td>
+                    <td>
+                            <span th:classappend="${appt.status == 'Pending' ? 's-pending' : (appt.status == 'Confirmed' ? 's-confirmed' : (appt.status == 'Completed' ? 's-completed' : 's-cancelled'))}"
+                                  class="status-badge"
+                                  th:text="${appt.status}">Pending</span>
+                    </td>
+                    <td th:text="${appt.doctor != null and appt.doctor.consultationFee != null ? '$' + #numbers.formatInteger(appt.doctor.consultationFee, 1) : '$0'}" >
+                    </td>
+                    <td>
+                        <div class="td-actions">
+                            <button class="act-btn"><i class="fas fa-video"></i></button>
+                            <button class="act-btn"><i class="fas fa-ellipsis-v"></i></button>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+                <!-- Mock rows khi chưa có data -->
+                <tbody th:if="${recentAppointments == null or #lists.isEmpty(recentAppointments)}">
+                <tr>
+                    <td><div class="td-patient"><div class="td-avatar" style="background:linear-gradient(135deg,#6366f1,#8b5cf6)">A</div><div><div class="td-name">Alberto Ripley</div><div class="td-phone">+1 56556 54565</div></div></div></td>
+                    <td>27 May 2025 - 09:30 AM</td><td>Online</td>
+                    <td><span class="status-badge s-completed">Completed</span></td>
+                    <td>$400</td>
+                    <td><div class="td-actions"><button class="act-btn"><i class="fas fa-video"></i></button><button class="act-btn"><i class="fas fa-ellipsis-v"></i></button></div></td>
+                </tr>
+                <tr>
+                    <td><div class="td-patient"><div class="td-avatar" style="background:linear-gradient(135deg,#f97316,#ef4444)">S</div><div><div class="td-name">Susan Babin</div><div class="td-phone">+1 65658 95654</div></div></div></td>
+                    <td>26 May 2025 - 10:15 AM</td><td>Online</td>
+                    <td><span class="status-badge s-confirmed">Confirmed</span></td>
+                    <td>$370</td>
+                    <td><div class="td-actions"><button class="act-btn"><i class="fas fa-video"></i></button><button class="act-btn"><i class="fas fa-ellipsis-v"></i></button></div></td>
+                </tr>
+                <tr>
+                    <td><div class="td-patient"><div class="td-avatar" style="background:linear-gradient(135deg,#10b981,#059669)">C</div><div><div class="td-name">Carol Lam</div><div class="td-phone">+1 55654 56647</div></div></div></td>
+                    <td>25 May 2025 - 02:40 PM</td><td>In-Person</td>
+                    <td><span class="status-badge s-cancelled">Cancelled</span></td>
+                    <td>$450</td>
+                    <td><div class="td-actions"><button class="act-btn"><i class="fas fa-calendar"></i></button><button class="act-btn"><i class="fas fa-ellipsis-v"></i></button></div></td>
+                </tr>
+                <tr>
+                    <td><div class="td-patient"><div class="td-avatar" style="background:linear-gradient(135deg,#8b5cf6,#6366f1)">M</div><div><div class="td-name">Marsha Noland</div><div class="td-phone">+1 65668 54558</div></div></div></td>
+                    <td>24 May 2025 - 11:30 AM</td><td>In-Person</td>
+                    <td><span class="status-badge s-pending">Pending</span></td>
+                    <td>$310</td>
+                    <td><div class="td-actions"><button class="act-btn"><i class="fas fa-calendar"></i></button><button class="act-btn"><i class="fas fa-ellipsis-v"></i></button></div></td>
+                </tr>
+                <tr>
+                    <td><div class="td-patient"><div class="td-avatar" style="background:linear-gradient(135deg,#06b6d4,#0891b2)">J</div><div><div class="td-name">John Elsass</div><div class="td-phone">47851263</div></div></div></td>
+                    <td>23 May 2025 - 04:10 PM</td><td>Online</td>
+                    <td><span class="status-badge s-pending">Pending</span></td>
+                    <td>$400</td>
+                    <td><div class="td-actions"><button class="act-btn"><i class="fas fa-calendar"></i></button><button class="act-btn"><i class="fas fa-ellipsis-v"></i></button></div></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ── BOTTOM ROW ── -->
+        <div class="bottom-row">
+            <!-- Availability -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Khả dụng</div>
+                    <div class="card-filter">Trustcare Clinic <i class="fas fa-chevron-down" style="font-size:10px;"></i></div>
+                </div>
+                <div class="avail-row"><div class="avail-day">Mon</div><div class="avail-time"><i class="fas fa-clock" style="color:#6366f1;font-size:11px;"></i> 11:00 PM - 12:30 PM</div></div>
+                <div class="avail-row"><div class="avail-day">Tue</div><div class="avail-time"><i class="fas fa-clock" style="color:#6366f1;font-size:11px;"></i> 11:00 PM - 12:30 PM</div></div>
+                <div class="avail-row"><div class="avail-day">Wed</div><div class="avail-time"><i class="fas fa-clock" style="color:#6366f1;font-size:11px;"></i> 11:00 PM - 12:30 PM</div></div>
+                <div class="avail-row"><div class="avail-day">Thu</div><div class="avail-time"><i class="fas fa-clock" style="color:#6366f1;font-size:11px;"></i> 11:00 PM - 12:30 PM</div></div>
+                <div class="avail-row"><div class="avail-day">Fri</div><div class="avail-time"><i class="fas fa-clock" style="color:#6366f1;font-size:11px;"></i> 11:00 PM - 12:30 PM</div></div>
+                <div class="avail-row"><div class="avail-day">Sat</div><div class="avail-time"><i class="fas fa-clock" style="color:#6366f1;font-size:11px;"></i> 11:00 PM - 12:30 PM</div></div>
+                <div class="avail-row"><div class="avail-day">Sun</div><div class="avail-closed"><i class="fas fa-times-circle"></i> Closed</div></div>
+                <button class="btn-edit-avail">Edit Availability</button>
+            </div>
+
+            <!-- Appointment Statistics Donut -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Thống kê cuộc hẹn</div>
+                    <div class="card-filter">Monthly <i class="fas fa-chevron-down" style="font-size:10px;"></i></div>
+                </div>
+                <div class="donut-wrap">
+                    <canvas id="donutChart" width="160" height="160"></canvas>
+                    <div class="donut-center">
+                        <div class="donut-pct">65%</div>
+                        <div class="donut-lbl">Completed</div>
+                    </div>
+                </div>
+                <div class="donut-legend">
+                    <div class="legend-item"><div class="legend-dot" style="background:#10b981;"></div> Completed</div>
+                    <div class="legend-item"><div class="legend-dot" style="background:#f59e0b;"></div> Pending</div>
+                    <div class="legend-item"><div class="legend-dot" style="background:#ef4444;"></div> Cancelled</div>
+                </div>
+                <div class="stat-numbers">
+                    <div style="text-align:center"><div class="stat-n-val">260</div><div class="stat-n-lbl">Completed</div></div>
+                    <div style="text-align:center"><div class="stat-n-val">21</div><div class="stat-n-lbl">Pending</div></div>
+                    <div style="text-align:center"><div class="stat-n-val">50</div><div class="stat-n-lbl">Cancelled</div></div>
+                </div>
+            </div>
+
+            <!-- Top Patients -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Top Bệnh nhân</div>
+                    <div class="card-filter">Weekly <i class="fas fa-chevron-down" style="font-size:10px;"></i></div>
+                </div>
+                <div class="top-patient-row">
+                    <div class="tp-avatar" style="background:linear-gradient(135deg,#6366f1,#8b5cf6)">A</div>
+                    <div><div class="tp-name">Alberto Ripley</div><div class="tp-phone">+1 56556 54565</div></div>
+                    <span class="tp-badge">20 Appointments</span>
+                </div>
+                <div class="top-patient-row">
+                    <div class="tp-avatar" style="background:linear-gradient(135deg,#f97316,#ef4444)">S</div>
+                    <div><div class="tp-name">Susan Babin</div><div class="tp-phone">+1 65658 95654</div></div>
+                    <span class="tp-badge">18 Appointments</span>
+                </div>
+                <div class="top-patient-row">
+                    <div class="tp-avatar" style="background:linear-gradient(135deg,#10b981,#059669)">C</div>
+                    <div><div class="tp-name">Carol Lam</div><div class="tp-phone">+1 55654 56647</div></div>
+                    <span class="tp-badge">16 Appointments</span>
+                </div>
+                <div class="top-patient-row">
+                    <div class="tp-avatar" style="background:linear-gradient(135deg,#8b5cf6,#6366f1)">M</div>
+                    <div><div class="tp-name">Marsha Noland</div><div class="tp-phone">+1 65668 54558</div></div>
+                    <span class="tp-badge">14 Appointments</span>
+                </div>
+                <div class="top-patient-row">
+                    <div class="tp-avatar" style="background:linear-gradient(135deg,#06b6d4,#0891b2)">I</div>
+                    <div><div class="tp-name">Irma Armstrong</div><div class="tp-phone">+1 45214 66568</div></div>
+                    <span class="tp-badge">12 Appointments</span>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- /content -->
+
+    <div class="footer">2025 © <a href="#">Preclinic</a>, All Rights Reserved</div>
+</div>
+
+<script>
+    // ── Sparklines ──
+    function sparkline(id, data, color) {
+        const ctx = document.getElementById(id);
+        if (!ctx) return;
+         ctx.height = 36;
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: data.map((_, i) => i),
+                datasets: [{ data, backgroundColor: color, borderRadius: 3, borderSkipped: false }]
+            },
+            options: {
+                plugins: { legend: { display: false }, tooltip: { enabled: false } },
+                scales: { x: { display: false }, y: { display: false } },
+                animation: false,   responsive: false, maintainAspectRatio: false
+            }
+        });
+    }
+    sparkline('spark1', [30,45,38,60,52,70,65,80,72,90,85,95], 'rgba(59,130,246,0.7)');
+    sparkline('spark2', [60,50,65,45,70,40,55,35,60,30,45,25], 'rgba(249,115,22,0.7)');
+    sparkline('spark3', [20,35,28,40,32,50,42,55,48,60,52,65], 'rgba(16,185,129,0.7)');
+
+    // ── Main Bar + Line Chart ──
+    const mainCtx = document.getElementById('mainChart');
+    if (mainCtx) {
+        new Chart(mainCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+                datasets: [
+                    {
+                        label: 'Total Appointments',
+                        data: [380,240,360,200,310,280,340,190,280,210,350,400],
+                        backgroundColor: 'rgba(99,102,241,0.8)',
+                        borderRadius: 5, borderSkipped: false
+                    },
+                    {
+                        label: 'Completed Appointments',
+                        data: [200,150,220,130,190,170,210,120,170,140,260,280],
+                        type: 'line',
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16,185,129,0.08)',
+                        borderWidth: 2, pointRadius: 3,
+                        fill: true, tension: 0.4
+                    }
+                ]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'top', labels: { font: { size: 12, family: 'Plus Jakarta Sans' }, boxWidth: 10, usePointStyle: true } },
+                    tooltip: { mode: 'index', intersect: false }
+                },
+                scales: {
+                    x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+                    y: { grid: { color: '#f1f5f9' }, ticks: { font: { size: 11 } } }
+                }
+            }
+        });
+    }
+
+    // ── Donut Chart ──
+    const donutCtx = document.getElementById('donutChart');
+    if (donutCtx) {
+        new Chart(donutCtx, {
+            type: 'doughnut',
+            data: {
+                datasets: [{
+                    data: [260, 21, 50],
+                    backgroundColor: ['#10b981','#f59e0b','#ef4444'],
+                    borderWidth: 3, borderColor: '#fff', hoverOffset: 4
+                }]
+            },
+            options: {
+                cutout: '72%', responsive: false,
+                plugins: { legend: { display: false }, tooltip: { enabled: true } }
+            }
+        });
+    }
+</script>
+</body>
+</html>
